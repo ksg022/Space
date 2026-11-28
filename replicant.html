@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#04060d">
+<title>Replicant Holo Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Holo Deck: full-screen animated system map with glass HUD panels, a bottom dock, and slide-up sheets. */
+:root {
+  color-scheme: dark;
+  --void: #04060d;
+  --deep: #070b18;
+  --panel: rgba(9, 14, 30, .94);
+  --glass: rgba(14, 22, 44, .62);
+  --line: rgba(120, 200, 255, .22);
+  --line-2: rgba(120, 200, 255, .4);
+  --ink: #e8f1ff;
+  --mute: #8190b4;
+  --cyan: #38e8ff;
+  --mag: #ff3fb4;
+  --amber: #ffc14d;
+  --ok: #4dffa6;
+  --bad: #ff5d6c;
+  --r-structural: #8ea2ff;
+  --r-conductive: #ffc14d;
+  --r-silicates: #c18bff;
+  --r-carbon: #b8c4d8;
+  --r-volatiles: #38e8ff;
+  --r-rares: #ff3fb4;
+  --display: "Chakra Petch", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--void); color: var(--ink); font: 15px/1.45 var(--display); overflow: hidden; overscroll-behavior: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.lbl { font: 600 .64rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+.muted { color: var(--mute); }
+.glow-c { color: var(--cyan); text-shadow: 0 0 12px rgba(56,232,255,.65); }
+.glow-a { color: var(--amber); text-shadow: 0 0 12px rgba(255,193,77,.55); }
+.glow-m { color: var(--mag); text-shadow: 0 0 12px rgba(255,63,180,.55); }
+.glow-o { color: var(--ok); text-shadow: 0 0 12px rgba(77,255,166,.5); }
+.cut { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.glass { background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+/* buttons */
+.btn { font: 600 .74rem var(--mono); letter-spacing: .04em; color: var(--ink); background: rgba(56,232,255,.08); border: 1px solid var(--line); padding: 10px 12px; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); min-height: 40px; }
+.btn:active { transform: translateY(1px); }
+.btn.hot { background: linear-gradient(90deg, var(--cyan), #8af5ff); color: var(--void); border: 0; box-shadow: 0 0 22px rgba(56,232,255,.45); }
+.btn.mag { background: linear-gradient(90deg, var(--mag), #ff86d3); color: var(--void); border: 0; }
+.btn.amb { background: linear-gradient(90deg, var(--amber), #ffe09a); color: var(--void); border: 0; }
+.btn.danger { border-color: var(--bad); color: var(--bad); background: rgba(255,93,108,.08); }
+.btn:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.btn.sm { min-height: 32px; padding: 6px 9px; font-size: .68rem; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { display: inline-block; font: 600 .62rem var(--mono); letter-spacing: .06em; padding: 3px 8px; border: 1px solid var(--line); color: var(--mute); white-space: nowrap; text-transform: uppercase; }
+.pill.c { color: var(--cyan); border-color: rgba(56,232,255,.5); }
+.pill.a { color: var(--amber); border-color: rgba(255,193,77,.5); }
+.pill.o { color: var(--ok); border-color: rgba(77,255,166,.5); }
+.pill.m { color: var(--mag); border-color: rgba(255,63,180,.5); }
+.pill.b { color: var(--bad); border-color: rgba(255,93,108,.5); }
+
+/* forms */
+.field { display: grid; gap: 5px; }
+.field > span { font: 600 .64rem var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); }
+.in { width: 100%; background: rgba(4,6,13,.75); border: 1px solid var(--line); padding: 10px 11px; font: .86rem var(--mono); color: var(--ink); border-radius: 0; min-height: 42px; }
+textarea.in { min-height: 90px; resize: vertical; }
+select.in { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--cyan) 50%), linear-gradient(135deg, var(--cyan) 50%, transparent 50%); background-position: calc(100% - 16px) 18px, calc(100% - 11px) 18px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { white-space: nowrap; flex: none; font: 600 .68rem var(--mono); padding: 8px 10px; border: 1px solid var(--line); background: rgba(4,6,13,.6); color: var(--mute); letter-spacing: .05em; }
+.chip[aria-pressed="true"] { color: var(--void); background: var(--cyan); border-color: var(--cyan); }
+.chip.res[aria-pressed="true"] { background: var(--rc, var(--cyan)); border-color: var(--rc, var(--cyan)); }
+
+/* app shell */
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+canvas#stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#map { position: absolute; inset: 0; z-index: 1; touch-action: none; }
+#map svg { width: 100%; height: 100%; display: block; }
+#map .body { cursor: pointer; }
+#map text { font-family: var(--mono); pointer-events: none; }
+.hud { position: relative; z-index: 2; display: flex; flex-direction: column; flex: 1; min-height: 0; pointer-events: none; padding-top: var(--safe-t); }
+.hud > * { pointer-events: auto; }
+.topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px max(14px, env(safe-area-inset-left, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
+.who { min-width: 0; }
+.who .star { font-weight: 700; font-size: 1.08rem; letter-spacing: .05em; }
+.who .loc { font: .72rem var(--mono); color: var(--ink); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tops { display: flex; gap: 8px; align-items: center; }
+.iconbtn { width: 40px; height: 40px; display: grid; place-items: center; background: var(--glass); border: 1px solid var(--line); position: relative; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.iconbtn svg { width: 20px; height: 20px; }
+.badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--mag); color: var(--void); font: 700 .62rem/18px var(--mono); text-align: center; box-shadow: 0 0 10px var(--mag); }
+.xp { text-align: right; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 8px currentColor; vertical-align: middle; }
+.dot.on { background: var(--ok); }
+.obj { margin: 10px 12px 0; padding: 10px 12px; display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; text-align: left; width: calc(100% - 24px); }
+.obj .t { font-size: .9rem; font-weight: 600; line-height: 1.25; }
+.obj .h { font: .66rem var(--mono); color: var(--mute); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.travelbar { margin: 8px 12px 0; padding: 8px 12px; display: grid; gap: 6px; }
+.spacer { flex: 1; pointer-events: none !important; }
+.mapctl { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 3; }
+.deckpanel { margin: 0 8px; padding: 10px 12px 12px; display: grid; gap: 10px; }
+.deckpanel .hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 4px; }
+.gauge { display: grid; justify-items: center; gap: 2px; }
+.gauge svg { width: 52px; height: 52px; }
+.gauge .k { font: .56rem var(--mono); color: var(--mute); letter-spacing: .08em; white-space: nowrap; }
+.fleet { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.fleet::-webkit-scrollbar { display: none; }
+.dchip { flex: none; width: 136px; padding: 8px; display: grid; gap: 5px; background: rgba(4,6,13,.6); border: 1px solid var(--line); text-align: left; }
+.dchip b { font: 600 .7rem var(--mono); }
+.dchip .s { font: 600 .58rem var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--cyan); }
+.flow { background-size: 200% 100% !important; animation: flow 2.2s linear infinite; }
+@keyframes flow { to { background-position: -200% 0; } }
+.dock { display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(8px + var(--safe-b)); gap: 2px; background: linear-gradient(transparent, rgba(4,6,13,.92) 30%); }
+.dock button { background: none; border: 0; text-align: center; font: 600 .6rem var(--mono); letter-spacing: .1em; color: var(--mute); padding: 6px 0; position: relative; min-height: 48px; }
+.dock button[aria-current="true"] { color: var(--cyan); }
+.dock svg { display: block; margin: 0 auto 4px; width: 22px; height: 22px; }
+.dock button[aria-current="true"] svg { filter: drop-shadow(0 0 6px var(--cyan)); }
+.dock .badge { top: 0; right: calc(50% - 22px); }
+
+/* full screen panels */
+.screen { position: absolute; inset: 0 0 calc(62px + var(--safe-b)) 0; z-index: 4; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(4,6,13,.82), rgba(7,11,24,.95)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding-top: var(--safe-t); }
+.screen > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px max(16px, env(safe-area-inset-left, 0px)) 8px; }
+.screen > header h2 { margin: 0; font-size: 1.2rem; letter-spacing: .06em; }
+.screen .tabs { display: flex; gap: 6px; padding: 0 max(16px, env(safe-area-inset-left, 0px)) 10px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.screen .tabs::-webkit-scrollbar { display: none; }
+.screen .body { flex: 1; overflow-y: auto; padding: 4px max(16px, env(safe-area-inset-right, 0px)) 28px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 12px; align-content: start; -webkit-overflow-scrolling: touch; }
+.card { background: rgba(14,22,44,.55); border: 1px solid var(--line); padding: 12px; display: grid; gap: 8px; min-width: 0; }
+.card.hl { border-color: var(--amber); }
+.card.cy { border-color: rgba(56,232,255,.55); }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.row > * { min-width: 0; }
+.ttl { font-weight: 700; letter-spacing: .03em; }
+.sub { font: .72rem var(--mono); color: var(--mute); }
+.list { display: grid; gap: 8px; }
+.tap { text-align: left; width: 100%; background: rgba(14,22,44,.55); border: 1px solid var(--line); padding: 12px; display: grid; gap: 6px; color: var(--ink); }
+.tap:active { border-color: var(--cyan); }
+.sec { font: 600 .66rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.empty { padding: 18px 14px; border: 1px dashed var(--line); color: var(--mute); font-size: .85rem; line-height: 1.5; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font: .76rem var(--mono); }
+.kv dt { color: var(--mute); }
+.kv dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+pre.json { margin: 0; padding: 10px; background: rgba(4,6,13,.8); border: 1px solid var(--line); font: .7rem/1.5 var(--mono); color: #bfe9ff; overflow: auto; max-height: 55vh; white-space: pre; }
+.resbars { display: grid; gap: 6px; }
+.resbar { display: grid; grid-template-columns: 82px 1fr 54px; align-items: center; gap: 8px; font: .72rem var(--mono); }
+.resbar .v { text-align: right; color: var(--mute); }
+.cost { display: flex; flex-wrap: wrap; gap: 4px; }
+.cost span { font: 600 .64rem var(--mono); padding: 3px 6px; border: 1px solid var(--line); }
+.cost span.ok { color: var(--ok); border-color: rgba(77,255,166,.4); }
+.cost span.no { color: var(--bad); border-color: rgba(255,93,108,.4); }
+.step { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: .84rem; }
+.step i { width: 16px; height: 16px; border: 1px solid var(--line-2); display: grid; place-items: center; font-style: normal; font: .6rem var(--mono); margin-top: 2px; }
+.step.done i { background: var(--ok); border-color: var(--ok); color: var(--void); }
+.step.cur i { border-color: var(--amber); color: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.step.done span { color: var(--mute); text-decoration: line-through; }
+.step .hint { display: block; font: .66rem var(--mono); color: var(--cyan); margin-top: 2px; text-decoration: none; }
+.feed { display: grid; gap: 2px; }
+.ev { display: grid; grid-template-columns: 50px 1fr; gap: 10px; font-size: .8rem; padding: 6px 0; border-bottom: 1px solid rgba(120,200,255,.08); }
+.ev .t { font: .64rem var(--mono); color: var(--mute); padding-top: 2px; }
+.ev .x { border-left: 2px solid var(--ec, var(--line)); padding-left: 10px; min-width: 0; overflow-wrap: anywhere; }
+.ev .x small { display: block; font: .6rem var(--mono); color: var(--mute); letter-spacing: .08em; text-transform: uppercase; }
+.msg { display: grid; gap: 4px; }
+.msg.unread { border-color: var(--mag); }
+.msg .bd { font-size: .84rem; white-space: pre-wrap; color: #cfdaf2; }
+.chat { display: grid; gap: 8px; }
+.chat .c { padding: 8px 10px; background: rgba(14,22,44,.6); border-left: 2px solid var(--cyan); font-size: .84rem; overflow-wrap: anywhere; }
+.chat .c.me { border-color: var(--amber); }
+.chat .c.npc { border-color: var(--mute); }
+.chat .c b { font: 600 .7rem var(--mono); }
+.composer { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tile { text-align: left; padding: 14px 12px; background: rgba(14,22,44,.6); border: 1px solid var(--line); display: grid; gap: 4px; color: var(--ink); min-height: 92px; align-content: start; }
+.tile svg { width: 22px; height: 22px; color: var(--cyan); }
+.tile b { font-size: .92rem; }
+.tile span { font: .64rem var(--mono); color: var(--mute); }
+
+/* sheet */
+#scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; opacity: 0; transition: opacity .2s; }
+#scrim.on { opacity: 1; }
+#sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 86dvh; display: flex; flex-direction: column; background: var(--panel); border-top: 1px solid var(--line-2); box-shadow: 0 -20px 60px rgba(56,232,255,.12); transform: translateY(105%); transition: transform .26s cubic-bezier(.2,.8,.2,1); padding-bottom: var(--safe-b); }
+#sheet.on { transform: none; }
+#sheet .grab { width: 44px; height: 4px; background: var(--line-2); margin: 8px auto 0; flex: none; }
+#sheet .sh { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px max(16px, env(safe-area-inset-left, 0px)) 8px; flex: none; }
+#sheet .sh h3 { margin: 0; font-size: 1.08rem; letter-spacing: .04em; overflow-wrap: anywhere; }
+#sheet .sb { overflow-y: auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 22px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 12px; align-content: start; }
+
+/* toasts */
+#toasts { position: fixed; left: 12px; right: 12px; top: calc(10px + var(--safe-t)); z-index: 40; display: grid; gap: 6px; pointer-events: none; }
+.toast { pointer-events: auto; padding: 10px 12px; background: rgba(9,14,30,.96); border: 1px solid var(--line-2); border-left: 3px solid var(--tc, var(--cyan)); font-size: .82rem; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: tin .25s ease-out; overflow-wrap: anywhere; }
+.toast small { display: block; font: .6rem var(--mono); letter-spacing: .1em; color: var(--mute); text-transform: uppercase; }
+@keyframes tin { from { transform: translateY(-10px); opacity: 0; } }
+
+/* setup */
+#setup { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px max(16px, env(safe-area-inset-left, 0px)); background: radial-gradient(120% 80% at 50% 20%, #0d1838, var(--void) 70%); overflow-y: auto; }
+#setup .box { width: 100%; max-width: 420px; padding: 22px 18px; display: grid; gap: 14px; }
+#setup h1 { margin: 0; font-size: 1.6rem; letter-spacing: .06em; }
+#setup p { margin: 0; color: var(--mute); font-size: .86rem; line-height: 1.55; }
+
+.spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line-2); border-top-color: var(--cyan); border-radius: 50%; animation: sp .8s linear infinite; vertical-align: -2px; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.blink { animation: bl 1.8s ease-in-out infinite; }
+@keyframes bl { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .flow, .blink, .spin { animation: none; } #sheet { transition: none; } }
+@media (min-width: 760px) { .deckpanel { max-width: 560px; margin: 0 auto; width: 100%; } .obj, .travelbar { max-width: 560px; margin-left: auto; margin-right: auto; } .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div id="app" hidden>
+  <canvas id="stars"></canvas>
+  <div id="map"></div>
+  <div class="mapctl">
+    <button class="iconbtn" id="zIn" aria-label="Zoom in"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4v12M4 10h12"/></svg></button>
+    <button class="iconbtn" id="zOut" aria-label="Zoom out"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h12"/></svg></button>
+    <button class="iconbtn" id="zMe" aria-label="Center on my vessel"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="3"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4"/></svg></button>
+  </div>
+  <div class="hud">
+    <div class="topbar">
+      <div class="who">
+        <div class="lbl" id="hudWho">—</div>
+        <div class="star glow-c" id="hudStar">—</div>
+        <div class="loc" id="hudLoc">—</div>
+      </div>
+      <div class="tops">
+        <div class="xp"><div class="lbl"><span class="dot" id="hudLive"></span> XP</div><div class="mono glow-a" id="hudXp">0</div></div>
+        <button class="iconbtn" id="btnInbox" aria-label="Inbox"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5h14v10H3z"/><path d="M3 5l7 6 7-6"/></svg><span class="badge" id="unreadBadge" hidden>0</span></button>
+      </div>
+    </div>
+    <button class="obj glass cut" id="objCard" hidden></button>
+    <div class="travelbar glass cut" id="travelBar" hidden></div>
+    <div class="spacer"></div>
+    <div class="deckpanel glass" id="deck"></div>
+    <nav class="dock" id="dock">
+      <button data-tab="map" aria-current="true"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="3"/><circle cx="11" cy="11" r="8.5"/></svg>MAP</button>
+      <button data-tab="fleet"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 2l7 14-7-4-7 4z"/></svg>FLEET</button>
+      <button data-tab="forge"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17L11 3l8 14z"/><path d="M7 12h8"/></svg>FORGE</button>
+      <button data-tab="comms"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h16v11H9l-4 3v-3H3z"/></svg>COMMS<span class="badge" id="commsBadge" hidden>0</span></button>
+      <button data-tab="more"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="5" cy="11" r="1.6"/><circle cx="11" cy="11" r="1.6"/><circle cx="17" cy="11" r="1.6"/></svg>MORE</button>
+    </nav>
+  </div>
+  <section class="screen" id="scr-fleet" hidden></section>
+  <section class="screen" id="scr-forge" hidden></section>
+  <section class="screen" id="scr-comms" hidden></section>
+  <section class="screen" id="scr-more" hidden></section>
+</div>
+
+<div id="setup" hidden>
+  <div class="box glass cut">
+    <div class="lbl">Replicant Space · client</div>
+    <h1 class="glow-c">HOLO DECK</h1>
+    <p>Paste the API key from your verification email. It is stored only in this browser on this device and sent only to api.replicant.space.</p>
+    <label class="field"><span>API key</span><input class="in" id="keyIn" type="password" autocomplete="off" spellcheck="false" placeholder="paste key"></label>
+    <button class="btn hot" id="keyGo">Connect</button>
+    <div id="setupMsg" class="sub"></div>
+  </div>
+</div>
+
+<div id="scrim" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grab"></div>
+  <div class="sh"><div><div class="lbl" id="sheetKicker"></div><h3 id="sheetTitle"></h3></div><button class="iconbtn" id="sheetClose" aria-label="Close"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  <div class="sb" id="sheetBody"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================= utilities ================= */
+const API = "https://api.replicant.space/v1";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("rs." + k); if (v != null) return JSON.parse(v); } catch {} return k in mem ? mem[k] : d; },
+  set(k, v) { mem[k] = v; try { localStorage.setItem("rs." + k, JSON.stringify(v)); } catch {} },
+  del(k) { delete mem[k]; try { localStorage.removeItem("rs." + k); } catch {} }
+};
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const RES = [
+  ["structural", "STR"], ["conductive", "CND"], ["silicates", "SIL"],
+  ["carbon", "CRB"], ["volatiles", "VOL"], ["rares", "RAR"]
+];
+const RCOL = r => `var(--r-${r})`;
+const ts = s => { const d = new Date(s); return isNaN(d) ? null : d; };
+const fmtDur = s => { s = Math.max(0, Math.round(s)); if (s < 60) return s + "s"; const m = Math.floor(s / 60), r = s % 60; if (m < 60) return m + "m" + (r ? " " + r + "s" : ""); const h = Math.floor(m / 60); if (h < 48) return h + "h " + (m % 60) + "m"; return Math.floor(h / 24) + "d " + (h % 24) + "h"; };
+const hhmm = s => { const d = ts(s); return d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; };
+const ago = s => { const d = ts(s); if (!d) return ""; const x = (Date.now() - d) / 1000; return x < 60 ? "just now" : fmtDur(x) + " ago"; };
+const titleCase = s => String(s ?? "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const normItems = x => Array.isArray(x) ? Object.fromEntries(x.map(i => [i.resource_type, i.quantity])) : (x || {});
+const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ================= state ================= */
+const S = {
+  key: store.get("key", ""), code: store.get("code", ""),
+  me: null, rep: null, devices: [], inv: {}, sys: null, star: null,
+  tutorials: [], tutDetail: null, blueprints: [], events: [], unread: 0,
+  travel: store.get("travel", null), friends: store.get("friends", []),
+  forgeTarget: store.get("forgeTarget", "mining_drone"),
+  lastEventId: store.get("lastEventId", null), live: false, newComms: 0,
+  tab: "map", sub: {}, chatChannel: store.get("chatChannel", "#general"), deckOpen: store.get("deckOpen", true)
+};
+
+/* ================= API client ================= */
+async function api(path, opts = {}) {
+  const { method = "GET", body, quiet = false, key = S.key, retry = true } = opts;
+  const headers = { Authorization: "Bearer " + key };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  let res;
+  try { res = await fetch(API + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  catch (e) { if (!quiet) toast("Can't reach the game server. Check your connection.", "Network", "var(--bad)"); throw e; }
+  const u = res.headers.get("X-Replicant-Space-Unread-Count");
+  if (u != null) setUnread(+u);
+  if (res.status === 429 && retry && method === "GET") {
+    const wait = Math.min(30, +(res.headers.get("Retry-After") || 5));
+    await sleep(wait * 1000); return api(path, { ...opts, retry: false });
+  }
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = { raw: text }; }
+  if (!res.ok) {
+    const msg = (data && (data.error || data.status || data.raw)) || ("HTTP " + res.status);
+    const err = new Error(msg); err.status = res.status; err.data = data;
+    if (!quiet) toast(msg, (res.status === 429 ? "Slow down · " : "Error ") + res.status, "var(--bad)");
+    throw err;
+  }
+  return data;
+}
+async function apiAll(path, key, max = 10) {
+  let out = [], cursor = null;
+  for (let i = 0; i < max; i++) {
+    const sep = path.includes("?") ? "&" : "?";
+    const d = await api(path + (cursor != null ? `${sep}cursor=${encodeURIComponent(cursor)}` : ""), { quiet: true });
+    out = out.concat(d[key] || []);
+    if (d.next_cursor == null) break; cursor = d.next_cursor;
+  }
+  return out;
+}
+const cmd = (code, command, args = {}) => api(`/devices/${code}`, { method: "POST", body: { command, ...args } });
+
+/* ================= toasts ================= */
+function toast(text, kicker = "", color = "var(--cyan)", ms = 4200) {
+  const t = document.createElement("div");
+  t.className = "toast"; t.style.setProperty("--tc", color);
+  t.innerHTML = (kicker ? `<small>${esc(kicker)}</small>` : "") + esc(text);
+  t.onclick = () => t.remove();
+  $("#toasts").prepend(t);
+  while ($("#toasts").children.length > 3) $("#toasts").lastChild.remove();
+  setTimeout(() => t.remove(), ms);
+}
+
+/* ================= starfield ================= */
+const starCv = $("#stars"), sctx = starCv.getContext("2d");
+const field = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.2 + .2, p: Math.random() * 6.3, s: Math.random() * .02 + .004, h: Math.random() < .15 ? 190 : Math.random() < .1 ? 320 : 220 }));
+function sizeStars() { const d = devicePixelRatio || 1; starCv.width = innerWidth * d; starCv.height = innerHeight * d; sctx.setTransform(d, 0, 0, d, 0, 0); }
+function drawStars() {
+  sctx.clearRect(0, 0, innerWidth, innerHeight);
+  const g = sctx.createRadialGradient(innerWidth / 2, innerHeight * .4, 10, innerWidth / 2, innerHeight * .4, Math.max(innerWidth, innerHeight));
+  g.addColorStop(0, "#0d1838"); g.addColorStop(.55, "#070b18"); g.addColorStop(1, "#04060d");
+  sctx.fillStyle = g; sctx.fillRect(0, 0, innerWidth, innerHeight);
+  for (const s of field) { if (!RM) s.p += s.s; sctx.fillStyle = `hsla(${s.h},90%,85%,${.3 + .7 * Math.abs(Math.sin(s.p))})`; sctx.beginPath(); sctx.arc(s.x * innerWidth, s.y * innerHeight, s.r, 0, 6.29); sctx.fill(); }
+}
+
+/* ================= system map ================= */
+const SVGNS = "http://www.w3.org/2000/svg";
+const M = { vb: { x: -250, y: -250, w: 500, h: 500 }, svg: null, built: null, t0: performance.now() };
+const auR = au => 30 + Math.sqrt(Math.max(0, au)) * 70;
+const KUIPER_R = 214, OORT_R = 238;
+function planetOf(code) { const p = (S.sys?.planets || []); return p.find(x => x.designation === code); }
+function bodyAngle(code, au) {
+  const t = RM ? 0 : (performance.now() - M.t0) / 1000;
+  const period = 90 * Math.pow(Math.max(au, .2), 1.5) + 30;
+  return hash(code) * Math.PI * 2 + t * Math.PI * 2 / period;
+}
+function locPos(code) {
+  if (!code || !S.sys) return null;
+  const star = S.sys.star?.designation || S.star;
+  if (code === star) return [0, 0];
+  if (!code.startsWith(star + "-")) return null;
+  const rest = code.slice(star.length + 1).split("-");
+  if (rest[0] === "BELT") { const b = (S.sys.asteroid_belt?.belts || []).find(x => x.designation === code) || {}; const r = auR(((b.inner_radius_au || 2.5) + (b.outer_radius_au || 3.5)) / 2); const a = hash(code) * 6.283; return [Math.cos(a) * r, Math.sin(a) * r]; }
+  if (rest[0] === "KUIPER") { const a = hash(code) * 6.283; return [Math.cos(a) * KUIPER_R, Math.sin(a) * KUIPER_R]; }
+  if (rest[0] === "OORT") { const a = hash(code) * 6.283; return [Math.cos(a) * OORT_R, Math.sin(a) * OORT_R]; }
+  if (rest[0] === "OBJ") { const o = (S.sys.system_objects || []).find(x => (x.designation || x.location) === code); const r = o?.orbital_distance_au ? auR(o.orbital_distance_au) : 196; const a = hash(code) * 6.283; return [Math.cos(a) * r, Math.sin(a) * r]; }
+  const pcode = star + "-" + rest[0], p = planetOf(pcode);
+  if (!p) return null;
+  const r = auR(p.orbital_distance_au), a = bodyAngle(pcode, p.orbital_distance_au);
+  const px = Math.cos(a) * r, py = Math.sin(a) * r;
+  if (rest.length === 1) return [px, py];
+  const sub = rest[1];
+  if (/^L[1-5]$/.test(sub)) {
+    const n = +sub[1];
+    if (n === 1 || n === 2) { const rr = r + (n === 1 ? -12 : 12); return [Math.cos(a) * rr, Math.sin(a) * rr]; }
+    const da = n === 3 ? Math.PI : n === 4 ? Math.PI / 3 : -Math.PI / 3;
+    return [Math.cos(a + da) * r, Math.sin(a + da) * r];
+  }
+  if (/^\d+$/.test(sub)) { const m = +sub, ma = (RM ? 0 : (performance.now() - M.t0) / 1000) * (0.6 / m) + m * 2.1; const mr = 9 + m * 4; return [px + Math.cos(ma) * mr, py + Math.sin(ma) * mr]; }
+  if (sub.startsWith("SAL")) return [px, py];
+  return [px, py];
+}
+function allLocations() {
+  const s = S.sys; if (!s) return [];
+  const star = s.star?.designation || S.star, out = [];
+  for (const b of s.asteroid_belt?.belts || []) out.push({ code: b.designation, kind: "belt", label: "Asteroid belt · " + b.density });
+  for (const p of s.planets || []) {
+    out.push({ code: p.designation, kind: "planet", label: `${p.name || ""} ${titleCase(p.type)} · ${p.orbital_distance_au} AU`.trim() });
+    for (let m = 1; m <= (p.moon_count || 0); m++) out.push({ code: `${p.designation}-${m}`, kind: "moon", label: "Moon" });
+    for (const L of ["L4", "L5", "L1", "L2", "L3"]) out.push({ code: `${p.designation}-${L}`, kind: "lagrange", label: "Lagrange point " + L + (L === "L4" || L === "L5" ? " · stable" : "") });
+  }
+  if (s.outer_system?.kuiper) out.push({ code: s.outer_system.kuiper.designation, kind: "kuiper", label: "Kuiper belt" });
+  if (s.outer_system?.oort) out.push({ code: s.outer_system.oort.designation, kind: "oort", label: "Oort cloud" });
+  for (const o of s.system_objects || []) { const c = o.designation || o.location; if (c) out.push({ code: c, kind: "object", label: titleCase(o.object_type || o.type || "object") }); }
+  return out;
+}
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function planetColor(p) { if (p.in_habitable_zone) return "#4dffa6"; const t = (p.type || "").toLowerCase(); if (t.includes("gas")) return "#ffb36b"; if (t.includes("ice")) return "#9fe8ff"; if (t.includes("dwarf")) return "#ff8f6b"; if (t.includes("super")) return "#38e8ff"; return "#a9b4d0"; }
+function buildMap() {
+  const host = $("#map"); host.innerHTML = "";
+  const svg = el("svg", { viewBox: `${M.vb.x} ${M.vb.y} ${M.vb.w} ${M.vb.h}`, "aria-label": "System map" }, host);
+  M.svg = svg;
+  const defs = el("defs", {}, svg);
+  defs.innerHTML = `<radialGradient id="gSun"><stop offset="0" stop-color="#fff6d8"/><stop offset=".3" stop-color="#ffc56b"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="gHz"><stop offset="0" stop-color="#4dffa6" stop-opacity="0"/><stop offset=".5" stop-color="#4dffa6" stop-opacity=".14"/><stop offset="1" stop-color="#4dffa6" stop-opacity="0"/></radialGradient>
+  <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  const s = S.sys;
+  if (!s) { const t = el("text", { x: 0, y: 0, "text-anchor": "middle", fill: "#8190b4", "font-size": 10 }, svg); t.textContent = "No system data yet. Scan your system from the Map panel."; return; }
+  const star = s.star || {};
+  const g = el("g", {}, svg);
+  // habitable zone band
+  if (star.habitable_zone) { const r1 = auR(star.habitable_zone.inner_au), r2 = auR(star.habitable_zone.outer_au); el("circle", { r: (r1 + r2) / 2, fill: "none", stroke: "#4dffa6", "stroke-opacity": .1, "stroke-width": r2 - r1 }, g); }
+  // grid
+  for (const au of [0.5, 1, 2, 4]) { el("circle", { r: auR(au), fill: "none", stroke: "rgba(120,200,255,.06)", "stroke-dasharray": "2 6" }, g); const t = el("text", { x: 3, y: -auR(au) - 2, fill: "rgba(129,144,180,.5)", "font-size": 5 }, g); t.textContent = au + " AU"; }
+  // orbits
+  for (const p of s.planets || []) el("circle", { r: auR(p.orbital_distance_au), fill: "none", stroke: "rgba(120,200,255,.2)" }, g);
+  // belts
+  for (const b of s.asteroid_belt?.belts || []) {
+    const r1 = auR(b.inner_radius_au), r2 = auR(b.outer_radius_au);
+    el("circle", { r: (r1 + r2) / 2, fill: "none", stroke: "#38e8ff", "stroke-opacity": .22, "stroke-width": r2 - r1, "stroke-dasharray": "1 3" }, g);
+  }
+  el("circle", { r: KUIPER_R, fill: "none", stroke: "#c18bff", "stroke-opacity": .25, "stroke-width": 6, "stroke-dasharray": "1 4" }, g);
+  el("circle", { r: OORT_R, fill: "none", stroke: "#8190b4", "stroke-opacity": .18, "stroke-width": 8, "stroke-dasharray": "1 6" }, g);
+  // star
+  const starG = el("g", { class: "body", "data-loc": star.designation || S.star }, g);
+  el("circle", { r: 34, fill: "url(#gSun)" }, starG);
+  el("circle", { r: 8, fill: "#fff6d8", filter: "url(#fGlow)" }, starG);
+  // bodies (positioned per frame)
+  const bodies = el("g", {}, g);
+  const mk = (code, draw, label) => { const bg = el("g", { class: "body", "data-loc": code, tabindex: 0, role: "button", "aria-label": code }, bodies); el("circle", { r: 14, fill: "transparent" }, bg); draw(bg); if (label) { const t = el("text", { x: 8, y: -7, fill: "#8190b4", "font-size": 6.5 }, bg); t.textContent = label; } return bg; };
+  for (const b of s.asteroid_belt?.belts || []) mk(b.designation, bg => { el("circle", { r: 5, fill: "none", stroke: "#38e8ff", "stroke-width": 1.2 }, bg); el("circle", { r: 1.8, fill: "#38e8ff" }, bg); }, b.designation.split("-").slice(1).join("-"));
+  for (const p of s.planets || []) {
+    const n = p.designation.split("-").pop(), size = /gas|giant/i.test(p.type || "") ? 7 : /super/i.test(p.type || "") ? 6 : /dwarf/i.test(p.type || "") ? 3.5 : 4.5;
+    mk(p.designation, bg => { el("circle", { r: size, fill: planetColor(p), filter: "url(#fGlow)" }, bg); if (p.in_habitable_zone) el("circle", { r: size + 4, fill: "none", stroke: "#4dffa6", "stroke-opacity": .4 }, bg); if ((p.salvage || []).some(x => !x.depleted)) el("path", { d: `M${size + 2} ${size + 2} l4 0 l-2 -3.5 z`, fill: "#ffc14d" }, bg); }, (p.name || "P" + n));
+    for (let m = 1; m <= (p.moon_count || 0); m++) mk(`${p.designation}-${m}`, bg => el("circle", { r: 1.6, fill: "#7f8db0" }, bg));
+    const ep = s.entry_point;
+    for (const L of ["L4", "L5"]) { const c = `${p.designation}-${L}`; mk(c, bg => el("path", { d: "M0 -3 L3 0 L0 3 L-3 0 Z", fill: "none", stroke: c === ep ? "#ffc14d" : "rgba(120,200,255,.35)", "stroke-width": .8 }, bg), c === ep ? "ENTRY" : null); }
+  }
+  if (s.outer_system?.kuiper) mk(s.outer_system.kuiper.designation, bg => el("circle", { r: 3, fill: "#c18bff" }, bg), "KUIPER");
+  if (s.outer_system?.oort) mk(s.outer_system.oort.designation, bg => el("circle", { r: 3, fill: "#8190b4" }, bg), "OORT");
+  for (const o of s.system_objects || []) { const c = o.designation || o.location; if (c) mk(c, bg => el("path", { d: "M-3 -3 L3 3 M3 -3 L-3 3", stroke: "#ff5d6c", "stroke-width": 1.4 }, bg), "OBJ"); }
+  // devices + vessel layer
+  M.devLayer = el("g", { "pointer-events": "none" }, g);
+  M.youLayer = el("g", { "pointer-events": "none" }, g);
+  M.built = true;
+  bodies.addEventListener("click", e => { const b = e.target.closest(".body"); if (b && !M.dragged) openLocation(b.dataset.loc); });
+  bodies.addEventListener("keydown", e => { if (e.key === "Enter") { const b = e.target.closest(".body"); if (b) openLocation(b.dataset.loc); } });
+  starG.addEventListener("click", () => { if (!M.dragged) openLocation(starG.dataset.loc); });
+  M.bodies = $$(".body[data-loc]", bodies);
+  renderDevMarkers();
+}
+function renderDevMarkers() {
+  if (!M.devLayer) return;
+  M.devLayer.innerHTML = ""; M.youLayer.innerHTML = "";
+  const byLoc = {};
+  for (const d of S.devices) { if (!d.location || d.stowed_in_device_code || d.device_type === "heaven_vessel") continue; (byLoc[d.location] ||= []).push(d); }
+  M.markers = [];
+  for (const [loc, ds] of Object.entries(byLoc)) ds.forEach((d, i) => {
+    const mining = /mining/.test(d.status || ""), c = mining ? "#38e8ff" : /print|scan|survey/.test(d.status || "") ? "#ffc14d" : "#8ea2ff";
+    const m = el("g", {}, M.devLayer);
+    el("circle", { r: 1.8, fill: c, class: mining && !RM ? "blink" : "", style: `animation-delay:${i * .4}s` }, m);
+    M.markers.push({ g: m, loc, i, n: ds.length });
+  });
+  const y = el("g", { class: "body", "data-loc": "__you" }, M.youLayer);
+  el("circle", { r: 11, fill: "none", stroke: "#ffc14d", "stroke-opacity": .45, class: RM ? "" : "blink" }, y);
+  el("path", { d: "M0 -6 L5 5 L0 2.4 L-5 5 Z", fill: "#ffc14d", filter: "url(#fGlow)" }, y);
+  M.you = y;
+  y.addEventListener("click", () => { if (!M.dragged) openVessel(); });
+}
+function vesselPos() {
+  const tr = activeTravel();
+  if (tr) {
+    const a = locPos(tr.origin), b = locPos(tr.destination);
+    const t0 = ts(tr.departed_at), t1 = ts(tr.arrives_at);
+    if (a && b && t0 && t1) { const f = Math.min(1, Math.max(0, (Date.now() - t0) / (t1 - t0))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; }
+    if (b) return b;
+  }
+  return locPos(S.rep?.location);
+}
+function frameMap() {
+  if (M.built && M.bodies && S.tab === "map") {
+    for (const b of M.bodies) { const p = locPos(b.dataset.loc); if (p) b.setAttribute("transform", `translate(${p[0].toFixed(2)} ${p[1].toFixed(2)})`); }
+    for (const m of M.markers || []) { const p = locPos(m.loc); if (!p) continue; const a = (m.i / m.n) * 6.283 + (RM ? 0 : performance.now() / 4000); m.g.setAttribute("transform", `translate(${(p[0] + Math.cos(a) * 9).toFixed(2)} ${(p[1] + Math.sin(a) * 9).toFixed(2)})`); }
+    const vp = vesselPos(); if (M.you) { if (vp) { M.you.removeAttribute("display"); M.you.setAttribute("transform", `translate(${vp[0].toFixed(2)} ${vp[1].toFixed(2)})`); } else M.you.setAttribute("display", "none"); }
+  }
+}
+function loop() { drawStars(); frameMap(); tickTravel(); requestAnimationFrame(loop); }
+// pan & zoom
+function setVB() { if (M.svg) M.svg.setAttribute("viewBox", `${M.vb.x} ${M.vb.y} ${M.vb.w} ${M.vb.h}`); }
+function zoom(f, cx, cy) { const vb = M.vb; const nw = Math.min(900, Math.max(60, vb.w * f)); const k = nw / vb.w; cx ??= vb.x + vb.w / 2; cy ??= vb.y + vb.h / 2; vb.x = cx - (cx - vb.x) * k; vb.y = cy - (cy - vb.y) * k; vb.w = nw; vb.h = nw; setVB(); }
+function centerOn(p, w) { if (!p) return; if (w) { M.vb.w = M.vb.h = w; } M.vb.x = p[0] - M.vb.w / 2; M.vb.y = p[1] - M.vb.h / 2; setVB(); }
+(function panzoom() {
+  const host = $("#map"), pts = new Map(); let last = null, pinch = null;
+  const toSvg = (cx, cy) => { const r = host.getBoundingClientRect(); const s = Math.max(M.vb.w / r.width, M.vb.h / r.height); const ox = M.vb.x + M.vb.w / 2 - (r.width * s) / 2, oy = M.vb.y + M.vb.h / 2 - (r.height * s) / 2; return [ox + (cx - r.left) * s, oy + (cy - r.top) * s, s]; };
+  host.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); M.dragged = false; last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  host.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const c = toSvg((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); zoom(pinch / d, c[0], c[1]); pinch = d; M.dragged = true; return; }
+    if (pts.size === 1 && last) { const dx = e.clientX - last[0], dy = e.clientY - last[1]; if (Math.abs(dx) + Math.abs(dy) > 3) M.dragged = true; if (M.dragged) { const s = toSvg(0, 0)[2]; M.vb.x -= dx * s; M.vb.y -= dy * s; setVB(); } last = [e.clientX, e.clientY]; }
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) last = null; };
+  host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
+  host.addEventListener("wheel", e => { e.preventDefault(); const c = toSvg(e.clientX, e.clientY); zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, c[0], c[1]); }, { passive: false });
+  $("#zIn").onclick = () => zoom(1 / 1.4); $("#zOut").onclick = () => zoom(1.4);
+  $("#zMe").onclick = () => centerOn(vesselPos() || [0, 0], 220);
+})();
+
+/* ================= data loading ================= */
+const vessel = () => S.devices.find(d => d.device_code === S.rep?.hosted_device_code) || S.devices.find(d => d.device_type === "heaven_vessel" && d.replicant_code === S.code);
+const myRepMeta = () => (S.me?.replicants || []).find(r => r.replicant_code === S.code) || {};
+const invAt = loc => S.inv[loc] || {};
+const hereInv = () => invAt(S.rep?.location);
+function activeTravel() { const t = S.travel; if (!t) return null; const end = ts(t.arrives_at); if (end && Date.now() > end.getTime() + 15000) { S.travel = null; store.set("travel", null); return null; } return t; }
+
+async function loadMe() { S.me = await api("/accounts/me"); if (!S.code || !S.me.replicants.some(r => r.replicant_code === S.code)) { S.code = S.me.replicants[0]?.replicant_code; store.set("code", S.code); } }
+async function loadRep() { S.rep = await api(`/replicants/${S.code}`, { quiet: true }); }
+async function loadDevices() { S.devices = await apiAll("/devices?limit=50", "devices"); }
+async function loadInv() { const locs = await apiAll("/inventory?limit=50", "locations"); S.inv = {}; for (const l of locs) S.inv[l.location] = normItems(l.items); }
+async function loadSystem(force) {
+  const star = myRepMeta().current_star || S.rep?.location?.split("-")[0];
+  if (!star) return;
+  if (!force && S.sys && S.star === star) return;
+  S.star = star;
+  try { S.sys = await api(`/locations/${star}`, { quiet: true }); } catch { S.sys = null; }
+  buildMap(); if (!M.centered) { centerOn([0, 0], 500); M.centered = true; }
+}
+async function loadTutorials() {
+  try {
+    const d = await api("/tutorials", { quiet: true }); S.tutorials = d.tutorials || [];
+    const cur = S.tutorials.slice().sort((a, b) => a.order - b.order).find(t => !t.completed);
+    S.tutDetail = cur ? await api(`/tutorials/${cur.slug}`, { quiet: true }) : null;
+  } catch {}
+}
+async function loadBlueprints() { try { S.blueprints = (await api("/blueprints", { quiet: true })).blueprints || []; } catch {} }
+async function refreshCore() {
+  if (!S.key || !S.code) return;
+  await Promise.allSettled([loadRep(), loadDevices(), loadInv()]);
+  try { S.me = await api("/accounts/me", { quiet: true }); } catch {}
+  await loadSystem(false);
+  renderMarkersMaybe(); renderHud(); renderDeck(); softRender();
+}
+function softRender() { if (S.tab === "fleet" || S.tab === "forge" || (S.tab === "comms" && (S.sub.comms || "feed") === "feed")) renderTab(); }
+const refreshSoon = debounce(refreshCore, 1200);
+const refreshTutSoon = debounce(async () => { await loadTutorials(); renderHud(); }, 2500);
+let _mk = "";
+function renderMarkersMaybe() { const k = S.devices.map(d => d.device_code + d.location + d.status + d.stowed_in_device_code).join("|"); if (k !== _mk) { _mk = k; renderDevMarkers(); } }
+
+/* ================= event stream ================= */
+const EVC = { mining: "var(--cyan)", travel: "var(--amber)", print: "var(--ok)", message: "var(--mag)", bobnet: "var(--mag)", multiplayer: "var(--mag)", experience: "var(--amber)", scan: "var(--cyan)", trade: "var(--ok)", event: "var(--ok)", device: "#8ea2ff", salvage: "var(--amber)", system: "var(--bad)", teleport: "var(--mag)" };
+function describe(e) {
+  const p = e.payload || {}, d = e.device_code ? `${titleCase(e.device_type || "device")} ${e.device_code}` : "";
+  switch (e.event) {
+    case "mining.started": return `${d} started mining ${p.resource_type} at ${p.site || p.location}`;
+    case "mining.stopped": return `${d} stopped mining ${p.resource_type}${p.quantity_mined != null ? ` · ${p.quantity_mined} mined` : ""}`;
+    case "mining.retargeted": return `${d} switched ${p.old_resource} → ${p.new_resource}`;
+    case "mining.relocated": return `${d} moved to ${p.new_site}`;
+    case "travel.departed": return `${d} departed ${p.origin} → ${p.destination} · ETA ${fmtDur(p.travel_time_seconds || 0)}`;
+    case "travel.arrived": return `${d} arrived at ${p.destination}`;
+    case "travel.cancelled": return `${d} travel cancelled`;
+    case "print.started": return `Printing ${titleCase(p.device_type)} · done ${hhmm(p.completes_at)}`;
+    case "print.completed": return `Printed ${titleCase(p.device_type)} ${p.new_device_code || ""}`;
+    case "print.cancelled": return `Print cancelled: ${titleCase(p.device_type)}`;
+    case "experience.gained": return `+${p.amount} XP · ${titleCase(p.source)}`;
+    case "message.new": return `✉ ${p.title || "New message"}`;
+    case "blueprint.unlocked": return `Blueprint unlocked: ${titleCase(p.device_type)}`;
+    case "bobnet.new": return `[${String(p.channel || "").startsWith("#") ? p.channel : "#" + p.channel}] ${p.replicant_name}: ${p.message}`;
+    case "multiplayer.replicant_entered": return `${p.replicant_name} (${p.replicant_code}) entered your system`;
+    case "multiplayer.replicant_left": return `${p.replicant_name} left your system`;
+    case "scan.started": return `Scanning ${p.scan_target} · ${fmtDur(p.eta_seconds || 0)}`;
+    case "scan.completed": return `Scan complete: ${p.scan_target}`;
+    case "search.completed": return `Search found ${p.report?.site || "a site"}`;
+    case "salvage.discovered": return `Salvage found: ${p.name} at ${p.location}`;
+    case "event.discovered": return `Civilisation event: ${p.title} at ${p.location}`;
+    case "event.completed": return `Event resolved at ${p.location}`;
+    case "device.deployed": return `${d} deployed`;
+    case "device.stowed": return `${d} stowed`;
+    case "trade.completed": return `Trade ${p.trade_name || p.trade_code} completed (${p.role})`;
+    case "teleport.completed": return `Teleport complete → ${p.destination_star}`;
+    case "site.depleted": return `Site depleted: ${p.site}`;
+    case "system.impact_warning": return `⚠ Impact warning at ${p.destination} · ${hhmm(p.impact_eta)}`;
+    default: return `${titleCase(e.event)}${d ? " · " + d : ""}`;
+  }
+}
+const TOASTY = /^(travel\.arrived|print\.completed|message\.new|bobnet\.new|multiplayer\.|event\.discovered|blueprint\.unlocked|scan\.completed|salvage\.discovered|trade\.completed|teleport\.|system\.impact|search\.completed)/;
+function onEvent(e, live = true) {
+  if (!e || !e.event) return;
+  if (S.events.some(x => x.id === e.id)) return;
+  S.events.push(e); if (S.events.length > 400) S.events.shift();
+  if (!live) return;
+  const cat = e.category || e.event.split(".")[0];
+  if (TOASTY.test(e.event)) toast(describe(e), titleCase(cat), EVC[cat] || "var(--cyan)");
+  if (S.tab !== "comms") { S.newComms++; renderBadges(); }
+  const p = e.payload || {};
+  if (e.event === "travel.departed" && (e.device_code === S.rep?.hosted_device_code)) { S.travel = { origin: p.origin, destination: p.destination, departed_at: e.created_at, arrives_at: p.arrives_at }; store.set("travel", S.travel); }
+  if (e.event === "travel.arrived" && e.device_code === S.rep?.hosted_device_code) { S.travel = null; store.set("travel", null); }
+  if (/^(scan\.completed|salvage\.|system\.)/.test(e.event)) loadSystem(true);
+  if (e.event === "blueprint.unlocked") loadBlueprints();
+  refreshSoon(); refreshTutSoon();
+  if (S.tab === "comms" && (S.sub.comms || "feed") === "feed") renderTab();
+}
+let streamCtl = null;
+async function startStream() {
+  if (streamCtl) streamCtl.abort();
+  const ctl = streamCtl = new AbortController();
+  let backoff = 2000;
+  while (!ctl.signal.aborted) {
+    try {
+      const q = S.lastEventId ? `?cursor=${encodeURIComponent(S.lastEventId)}` : "";
+      const res = await fetch(`${API}/events/stream${q}`, { headers: { Authorization: "Bearer " + S.key, Accept: "text/event-stream" }, signal: ctl.signal });
+      if (!res.ok || !res.body) throw new Error("stream " + res.status);
+      setLive(true); backoff = 2000;
+      const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
+          const frame = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, "");
+          let id = null, data = "";
+          for (const line of frame.split(/\r?\n/)) { if (line.startsWith("id:")) id = line.slice(3).trim(); else if (line.startsWith("data:")) data += line.slice(5).trim(); }
+          if (id) { S.lastEventId = id; store.set("lastEventId", id); }
+          if (data) { try { const ev = JSON.parse(data); if (!ev.id && id) ev.id = id; onEvent(ev, true); } catch {} }
+        }
+      }
+    } catch (err) { if (ctl.signal.aborted) return; }
+    setLive(false); await sleep(backoff); backoff = Math.min(30000, backoff * 1.6);
+  }
+}
+function setLive(on) { S.live = on; $("#hudLive").classList.toggle("on", on); }
+async function loadRecentEvents() {
+  try {
+    const after = new Date(Date.now() - 36 * 3600e3).toISOString();
+    const d = await api(`/events?limit=100&after=${encodeURIComponent(after)}`, { quiet: true });
+    for (const e of d.events || []) onEvent(e, false);
+    S.events.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const last = S.events[S.events.length - 1]; if (last && !S.lastEventId) { S.lastEventId = last.id; store.set("lastEventId", last.id); }
+  } catch {}
+}
+
+/* ================= HUD & deck ================= */
+function setUnread(n) { S.unread = n; renderBadges(); }
+function renderBadges() {
+  const ub = $("#unreadBadge"); ub.hidden = !S.unread; ub.textContent = S.unread;
+  const cb = $("#commsBadge"); const n = S.newComms; cb.hidden = !n; cb.textContent = n > 99 ? "99+" : n;
+}
+function renderHud() {
+  const r = S.rep || {}, meta = myRepMeta();
+  $("#hudWho").textContent = `${r.name || meta.name || "—"} · ${S.code || ""}`;
+  $("#hudStar").textContent = S.sys?.star?.name || S.star || meta.current_star || "—";
+  const tr = activeTravel();
+  $("#hudLoc").textContent = tr ? `→ ${tr.destination}` : `◆ ${r.location || meta.current_location || "—"} · ${r.status || ""}`;
+  $("#hudXp").textContent = (S.me?.experience_points_total ?? r.experience_points ?? 0).toLocaleString();
+  // objective
+  const t = S.tutDetail, ob = $("#objCard");
+  if (t) {
+    const steps = t.steps || [], cur = steps.find(s => s.current) || steps.find(s => !s.completed);
+    const done = steps.filter(s => s.completed).length, tot = steps.length || 1, C = 2 * Math.PI * 16;
+    ob.hidden = false;
+    ob.innerHTML = `<svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="4"/><circle cx="20" cy="20" r="16" fill="none" stroke="#ffc14d" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * done / tot).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 20 20)"/><text x="20" y="24" text-anchor="middle" font-size="10" fill="#ffc14d" font-family="JetBrains Mono">${done}/${tot}</text></svg>
+      <div><div class="lbl">${esc(t.name)} · objective</div><div class="t">${esc(cur?.description || "Complete")}</div>${cur?.hint ? `<div class="h">${esc(cur.hint)}</div>` : ""}</div><span class="lbl glow-a">›</span>`;
+  } else if (S.tutorials.length && S.tutorials.every(x => x.completed)) { ob.hidden = false; ob.innerHTML = `<span class="glow-o" style="font-size:1.4rem">✓</span><div><div class="lbl">Tutorials</div><div class="t">Released into the galaxy</div></div><span class="lbl">›</span>`; }
+  else ob.hidden = true;
+}
+function tickTravel() {
+  const tr = activeTravel(), bar = $("#travelBar");
+  if (!tr) { if (!bar.hidden) { bar.hidden = true; renderHud(); } return; }
+  const t0 = ts(tr.departed_at), t1 = ts(tr.arrives_at); const f = t0 && t1 ? Math.min(1, (Date.now() - t0) / (t1 - t0)) : 0;
+  const left = t1 ? (t1 - Date.now()) / 1000 : 0;
+  if (bar.hidden) bar.hidden = false;
+  if (!bar._b) bar.innerHTML = `<div class="row"><span class="lbl">In transit</span><span class="mono glow-a" data-t></span></div><div class="mono" style="font-size:.74rem" data-r></div><div class="bar"><i class="flow" data-f style="background:linear-gradient(90deg,var(--amber),#fff,var(--amber))"></i></div>`, bar._b = 1;
+  bar.querySelector("[data-t]").textContent = left > 0 ? fmtDur(left) : "arriving";
+  bar.querySelector("[data-r]").textContent = `${tr.origin || "?"} → ${tr.destination}`;
+  bar.querySelector("[data-f]").style.width = (f * 100).toFixed(1) + "%";
+}
+function gaugeSvg(res, have, need) {
+  const C = 2 * Math.PI * 21, p = need ? Math.min(1, have / need) : 0, ok = have >= need;
+  const col = ok ? "var(--ok)" : RCOL(res);
+  return `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/><circle cx="26" cy="26" r="21" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 26 26)" style="filter:drop-shadow(0 0 4px ${col})"/><text x="26" y="30" text-anchor="middle" font-size="11" fill="${ok ? "#4dffa6" : "#e8f1ff"}" font-family="JetBrains Mono">${have > 999 ? (have / 1000).toFixed(1) + "k" : have}</text></svg>`;
+}
+const bp = t => S.blueprints.find(b => b.device_type === t);
+function affordable(b, inv) { return Object.entries(b?.resources || {}).every(([r, n]) => (inv[r] || 0) >= n); }
+function statusColor(st = "") { return /mining/.test(st) ? "var(--cyan)" : /print|scan|survey|search/.test(st) ? "var(--amber)" : /travel|cruis|surg/.test(st) ? "var(--mag)" : /idle|stationary/.test(st) ? "var(--mute)" : "#8ea2ff"; }
+function devProgress(d) {
+  if (d.mining?.started_at && d.mining.cycle_time_seconds) { const el = (Date.now() - ts(d.mining.started_at)) / 1000; return (el % d.mining.cycle_time_seconds) / d.mining.cycle_time_seconds; }
+  return null;
+}
+function renderDeck() {
+  const deck = $("#deck"), b = bp(S.forgeTarget) || bp("mining_drone"), inv = hereInv();
+  const here = S.devices.filter(d => d.location === S.rep?.location && !d.stowed_in_device_code && d.device_code !== S.rep?.hosted_device_code);
+  const v = vessel();
+  const printing = /print/.test(S.rep?.status || "") || (v?.print_queue || []).length;
+  let html = `<div class="hd"><button class="lbl" id="deckToggle" style="background:none;border:0;padding:6px 0;color:var(--mute)">${S.deckOpen ? "▾" : "▸"} Forge · ${esc(titleCase(b?.device_type || "—"))}</button><span class="lbl">${b ? fmtDur(b.print_time) + " print" : ""}</span></div>`;
+  if (S.deckOpen) {
+    if (b) {
+      html += `<div class="gauges">` + Object.entries(b.resources).map(([r, n]) => `<div class="gauge">${gaugeSvg(r, inv[r] || 0, n)}<span class="k">${(RES.find(x => x[0] === r) || [r, r.slice(0, 3).toUpperCase()])[1]} /${n}</span></div>`).join("") + `</div>`;
+      const can = affordable(b, inv);
+      html += `<div class="btns"><button class="btn ${can ? "hot" : ""}" id="deckPrint" ${can && !printing ? "" : "disabled"}>${printing ? '<span class="spin"></span> PRINTING' : "PRINT " + esc(titleCase(b.device_type).toUpperCase())}</button><button class="btn sm" id="deckTarget">CHANGE</button><button class="btn sm" id="deckScan">SCAN SYSTEM</button></div>`;
+    }
+    html += `<div class="fleet">` + (here.length ? here.map(d => { const pr = devProgress(d); const sc = statusColor(d.status); return `<button class="dchip cut" data-dev="${esc(d.device_code)}"><b>${esc(d.device_code)}</b><span class="s" style="color:${sc}">${esc(d.status || "")}</span><div class="bar"><i class="${pr != null && !RM ? "flow" : ""}" style="width:${pr != null ? (pr * 100).toFixed(0) : (d.operational_capacity ?? 100)}%;background:${pr != null ? `linear-gradient(90deg,${sc},#fff,${sc})` : "rgba(120,200,255,.35)"}"></i></div></button>`; }).join("") : `<div class="sub" style="padding:6px 0">No deployed devices here. Open Fleet to deploy.</div>`) + `</div>`;
+  }
+  deck.innerHTML = html;
+  $("#deckToggle").onclick = () => { S.deckOpen = !S.deckOpen; store.set("deckOpen", S.deckOpen); renderDeck(); };
+  $("#deckPrint") && ($("#deckPrint").onclick = () => doPrint(b.device_type));
+  $("#deckTarget") && ($("#deckTarget").onclick = () => pickForgeTarget());
+  $("#deckScan") && ($("#deckScan").onclick = () => doScan());
+  $$(".dchip", deck).forEach(x => x.onclick = () => openDevice(x.dataset.dev));
+}
+setInterval(() => { if (S.tab === "map" && S.deckOpen) $$(".dchip").forEach(c => { const d = S.devices.find(x => x.device_code === c.dataset.dev); const pr = d && devProgress(d); if (pr != null) c.querySelector(".bar i").style.width = (pr * 100).toFixed(0) + "%"; }); }, 1000);
+
+/* ================= sheet ================= */
+function openSheet(kicker, title, html, after) {
+  $("#sheetKicker").textContent = kicker; $("#sheetTitle").textContent = title;
+  $("#sheetBody").innerHTML = html;
+  const sh = $("#sheet"), sc = $("#scrim"); sh.hidden = false; sc.hidden = false;
+  requestAnimationFrame(() => { sh.classList.add("on"); sc.classList.add("on"); });
+  $("#sheetBody").scrollTop = 0;
+  if (after) after($("#sheetBody"));
+}
+function closeSheet() { const sh = $("#sheet"), sc = $("#scrim"); sh.classList.remove("on"); sc.classList.remove("on"); setTimeout(() => { if (!sh.classList.contains("on")) { sh.hidden = true; sc.hidden = true; } }, 260); }
+$("#sheetClose").onclick = closeSheet; $("#scrim").onclick = closeSheet;
+(function sheetDrag() { let y0 = null; const sh = $("#sheet"); $(".grab", sh).parentElement.addEventListener("touchstart", e => { if (e.target.closest(".sb")) return; y0 = e.touches[0].clientY; }, { passive: true }); sh.addEventListener("touchmove", e => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true }); sh.addEventListener("touchend", e => { if (y0 == null) return; const dy = (e.changedTouches[0].clientY - y0); sh.style.transform = ""; y0 = null; if (dy > 90) closeSheet(); }); })();
+addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+function busy(btn, p) { if (!btn) return p; const h = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; return p.finally(() => { btn.disabled = false; btn.innerHTML = h; }); }
+function jsonBlock(o) { return `<pre class="json">${esc(JSON.stringify(o, null, 2))}</pre>`; }
+function kv(obj, keys) { return `<dl class="kv">` + keys.filter(k => obj[k] != null && obj[k] !== "").map(k => `<dt>${esc(titleCase(k))}</dt><dd>${esc(typeof obj[k] === "object" ? JSON.stringify(obj[k]) : obj[k])}</dd>`).join("") + `</dl>`; }
+function resBars(items, max) {
+  const vals = RES.map(([r]) => [r, items[r] || 0]); const top = max || Math.max(1, ...vals.map(v => v[1]));
+  return `<div class="resbars">` + vals.map(([r, v]) => `<div class="resbar"><span style="color:${RCOL(r)}">${titleCase(r)}</span><div class="bar"><i style="width:${Math.min(100, v / top * 100)}%;background:${RCOL(r)};box-shadow:0 0 6px ${RCOL(r)}"></i></div><span class="v">${v.toLocaleString()}</span></div>`).join("") + `</div>`;
+}
+function bandBars(res) {
+  const lvl = { scarce: 12, low: 28, moderate: 55, high: 80, rich: 100 };
+  return `<div class="resbars">` + RES.map(([r]) => res[r] ? `<div class="resbar"><span style="color:${RCOL(r)}">${titleCase(r)}</span><div class="bar"><i style="width:${lvl[res[r]] || 40}%;background:${RCOL(r)}"></i></div><span class="v">${esc(res[r])}</span></div>` : "").join("") + `</div>`;
+}
+
+/* ================= actions ================= */
+async function doPrint(type, btn) {
+  try { await busy(btn, api(`/replicants/${S.code}/print`, { method: "POST", body: { device_type: type } })); toast(`Queued ${titleCase(type)} on your vessel printer`, "Forge", "var(--ok)"); refreshSoon(); }
+  catch {}
+}
+async function doScan(btn) {
+  try { const d = await busy(btn, api(`/replicants/${S.code}/scan`, { method: "POST" })); S.sys = { ...(S.sys || {}), ...d, star: d.star || S.sys?.star }; await loadSystem(true); toast("System scan complete", "Scan", "var(--cyan)"); refreshTutSoon(); }
+  catch {}
+}
+function pickForgeTarget() {
+  const inv = hereInv();
+  openSheet("Forge", "Track a blueprint", `<div class="list">` + S.blueprints.map(b => `<button class="tap" data-bp="${esc(b.device_type)}"><div class="row"><span class="ttl">${esc(titleCase(b.device_type))}</span>${affordable(b, inv) ? '<span class="pill o">ready</span>' : ""}</div>${costChips(b.resources, inv)}</button>`).join("") + `</div>`, body => $$("[data-bp]", body).forEach(x => x.onclick = () => { S.forgeTarget = x.dataset.bp; store.set("forgeTarget", S.forgeTarget); closeSheet(); renderDeck(); }));
+}
+function costChips(res, inv) { return `<div class="cost">` + Object.entries(res || {}).map(([r, n]) => `<span class="${(inv[r] || 0) >= n ? "ok" : "no"}" title="${esc(r)}">${(RES.find(x => x[0] === r) || [0, r])[1]} ${n}</span>`).join("") + `</div>`; }
+
+async function travelVessel(dest) {
+  openSheet("Travel", dest, `<div class="empty"><span class="spin"></span> Plotting route…</div>`);
+  let prev;
+  try { prev = await api(`/replicants/${S.code}/travel`, { method: "POST", body: { destination: dest, dry_run: true }, quiet: true }); }
+  catch (e) { $("#sheetBody").innerHTML = `<div class="card"><div class="ttl glow-m">Route not available</div><div class="sub">${esc(e.message)}</div></div>`; return; }
+  const legs = Array.isArray(prev.route) ? prev.route : prev.route ? [prev.route] : [];
+  $("#sheetBody").innerHTML = `<div class="card cy"><div class="row"><span class="lbl">Total time</span><span class="mono glow-c" style="font-size:1.2rem">${fmtDur(prev.total_time_seconds ?? prev.time_seconds ?? 0)}</span></div>
+    ${prev.total_distance_ly ? `<div class="sub">${prev.total_distance_ly} LY</div>` : ""}
+    <div class="list">${legs.map(l => `<div class="row sub"><span>${esc(l.from_name || l.from)} → ${esc(l.to_name || l.to)}</span><span class="pill ${l.type === "cruise" ? "c" : "m"}">${esc(l.type)} · ${fmtDur(l.time_seconds || 0)}</span></div>`).join("")}</div></div>
+    <button class="btn hot" id="goTravel">ENGAGE</button>`;
+  $("#goTravel").onclick = async e => {
+    try {
+      const r = await busy(e.currentTarget, api(`/replicants/${S.code}/travel`, { method: "POST", body: { destination: dest } }));
+      S.travel = { origin: r.origin || S.rep?.location, destination: r.destination || dest, departed_at: r.departed_at, arrives_at: r.arrives_at }; store.set("travel", S.travel);
+      toast(`En route to ${dest} · ${fmtDur(r.total_time_seconds ?? ((ts(r.arrives_at) - ts(r.departed_at)) / 1000))}`, "Travel", "var(--amber)");
+      closeSheet(); renderHud(); refreshSoon();
+    } catch {}
+  };
+}
+
+/* ================= location sheet ================= */
+async function openLocation(code) {
+  if (code === "__you") return openVessel();
+  const meta = allLocations().find(l => l.code === code);
+  const isStar = code === (S.sys?.star?.designation || S.star);
+  openSheet(isStar ? "Star" : titleCase(meta?.kind || "location"), code, `<div class="empty"><span class="spin"></span> Reading sensors…</div>`);
+  let d = null; try { d = await api(`/locations/${code}`, { quiet: true }); } catch (e) { d = { error: e.message }; }
+  if ($("#sheetTitle").textContent !== code) return;
+  const here = S.rep?.location === code;
+  const devsHere = S.devices.filter(x => x.location === code && !x.stowed_in_device_code);
+  const inv = invAt(code);
+  let h = "";
+  if (here) h += `<span class="pill a">◆ Your vessel is here</span>`;
+  if (isStar) {
+    const s = S.sys?.star || {};
+    h += `<div class="card">${kv(s, ["spectral_type", "color", "temperature_k", "mass_solar", "radius_solar", "luminosity_solar", "age_my"])}${s.habitable_zone ? `<div class="sub">Habitable zone ${s.habitable_zone.inner_au}–${s.habitable_zone.outer_au} AU</div>` : ""}</div>`;
+    h += `<div class="card">${kv(S.sys || {}, ["entry_point", "life_detected", "planets_scanned", "planets_total", "moons_scanned", "moons_total", "mining_bonus_pct"])}${(S.sys?.system_tags || []).map(t => `<span class="pill c">${esc(t)}</span>`).join(" ")}</div>`;
+    const reps = S.sys?.replicants || d?.replicants; if (reps && Object.keys(reps).length) h += `<div class="sec">Replicants in system</div><div class="list">` + Object.entries(reps).map(([n, r]) => `<div class="card"><div class="row"><span class="ttl">${esc(n)}</span><span class="pill ${r.replicant_code === S.code ? "a" : "m"}">${esc(r.replicant_code)}</span></div><div class="sub">${esc(r.location)} · active ${esc(ago(r.last_active))}</div></div>`).join("") + `</div>`;
+    h += `<div class="btns"><button class="btn hot" id="locScan">SCAN SYSTEM</button><button class="btn" id="locDevs">OTHER PLAYERS' DEVICES</button></div>`;
+    for (const i of S.sys?.info || []) h += `<div class="card"><div class="lbl">Information beacon · ${esc(i.location)}</div><div>${esc(i.message)}</div></div>`;
+  }
+  if (d?.belt) { h += `<div class="card"><div class="row"><span class="lbl">Belt · ${esc(d.belt.density)}</span><span class="sub">${d.belt.inner_radius_au}–${d.belt.outer_radius_au} AU</span></div>${bandBars(d.belt.resources || {})}</div>`; }
+  const body = d?.planet || d?.moon;
+  if (body) h += `<div class="card"><div class="row"><span class="ttl">${esc(body.name || titleCase(body.type))}</span>${body.scanned ? '<span class="pill o">scanned</span>' : '<span class="pill a">unscanned</span>'}</div>${kv(body, ["type", "category", "life_stage", "atmosphere", "surface_temp_c", "surface_gravity", "hydrosphere_pct", "biosphere_index", "mass_earth", "radius_earth", "orbital_period_hours", "tidally_locked", "has_subsurface_ocean"])}${(body.tags || []).map(t => `<span class="pill c">${esc(t)}</span>`).join(" ")}</div>`;
+  const pl = planetOf(code);
+  if (pl && !body) h += `<div class="card">${kv(pl, ["type", "orbital_distance_au", "in_habitable_zone", "moon_count", "life_stage", "scanned"])}</div>`;
+  const salv = (pl?.salvage || []).concat(d?.salvage || []);
+  if (salv.length) h += `<div class="sec">Salvage</div><div class="list">` + salv.map(s => `<div class="card"><div class="row"><span class="ttl">${esc(s.name)}</span>${s.depleted ? '<span class="pill b">depleted</span>' : '<span class="pill a">available</span>'}</div><div class="sub">${esc(s.designation)} · ${esc((s.resources_available || []).join(", "))}</div>${!s.depleted ? `<button class="btn sm" data-salv="${esc(s.designation)}" data-sloc="${esc(s.location || code)}">SEND MINING DRONE</button>` : ""}</div>`).join("") + `</div>`;
+  if (d?.resource_sites?.length) h += `<div class="sec">Resource sites</div>` + d.resource_sites.map(s => `<div class="card"><div class="row"><span class="ttl">${esc(s.name || s.designation)}</span><span class="sub">${esc(s.designation)}</span></div>${s.resources_remaining_pct ? `<div class="resbars">${Object.entries(s.resources_remaining_pct).map(([r, v]) => `<div class="resbar"><span style="color:${RCOL(r)}">${titleCase(r)}</span><div class="bar"><i style="width:${v}%;background:${RCOL(r)}"></i></div><span class="v">${v}% left</span></div>`).join("")}</div>` : ""}</div>`).join("");
+  if (d?.object) h += `<div class="card cy">${kv(d.object, ["object_type", "status", "composition", "mass_class", "impact_target", "impact_eta", "impact_likelihood", "progress_pct", "required_strength", "active_propulsors"])}</div>`;
+  if (d?.megastructure) h += `<div class="card">${jsonBlock(d.megastructure)}</div>`;
+  if (Object.keys(inv).length) h += `<div class="sec">Your stockpile here</div><div class="card">${resBars(inv)}</div>`;
+  if (devsHere.length) h += `<div class="sec">Your devices here</div><div class="list">` + devsHere.map(x => devRow(x)).join("") + `</div>`;
+  if (!isStar) {
+    h += `<div class="sec">Actions</div><div class="btns">`;
+    if (!here) h += `<button class="btn hot" id="locGo">TRAVEL VESSEL HERE</button>`;
+    h += `<button class="btn" id="locSend">SEND A DEVICE</button>`;
+    if (here && d?.belt) h += `<button class="btn" id="locMine">VESSEL MINE</button>`;
+    h += `</div>`;
+  }
+  if (d?.error) h += `<div class="sub">${esc(d.error)}</div>`;
+  h += `<details><summary class="lbl">Raw data</summary>${jsonBlock(d)}</details>`;
+  $("#sheetBody").innerHTML = h;
+  const B = $("#sheetBody");
+  $("#locGo", B) && ($("#locGo", B).onclick = () => travelVessel(code));
+  $("#locScan", B) && ($("#locScan", B).onclick = e => doScan(e.currentTarget));
+  $("#locDevs", B) && ($("#locDevs", B).onclick = () => openForeignDevices());
+  $("#locSend", B) && ($("#locSend", B).onclick = () => sendDeviceTo(code));
+  $("#locMine", B) && ($("#locMine", B).onclick = () => vesselMine());
+  $$("[data-salv]", B).forEach(b => b.onclick = () => sendDeviceTo(b.dataset.sloc, b.dataset.salv));
+  $$("[data-dev]", B).forEach(b => b.onclick = () => openDevice(b.dataset.dev));
+}
+function sendDeviceTo(loc, salvage) {
+  const movers = S.devices.filter(d => (d.available_commands || []).includes("travel") && d.device_code !== S.rep?.hosted_device_code && !d.stowed_in_device_code);
+  openSheet("Dispatch", "Send device to " + loc, movers.length ? `<div class="sub">Pick a deployed device that can cruise.${salvage ? " It will start mining the salvage once you tell it to on arrival." : ""}</div><div class="list">` + movers.map(d => devRow(d, "data-mv")).join("") + `</div>` : `<div class="empty">No deployed devices can travel right now. Stowed drones must be deployed first.</div>`, B => $$("[data-mv]", B).forEach(b => b.onclick = async () => { try { await busy(b, cmd(b.dataset.mv, "travel", { destination: loc })); toast(`${b.dataset.mv} → ${loc}`, "Dispatch", "var(--amber)"); closeSheet(); refreshSoon(); } catch {} }));
+}
+function vesselMine() {
+  openSheet("Vessel", "Onboard mining", `<div class="sub">Your vessel mines here itself. This blocks travel, scanning and printing until you stop it.</div>${resPicker("vm")}<button class="btn hot" id="vmGo">START</button>`, B => {
+    wireResPicker(B, "vm");
+    $("#vmGo", B).onclick = async e => { const r = B.querySelector('[data-rp="vm"][aria-pressed="true"]')?.dataset.r; if (!r) return toast("Pick a resource"); try { await busy(e.currentTarget, api(`/replicants/${S.code}/mine`, { method: "POST", body: { resource_type: r } })); toast("Vessel mining " + r, "Mining"); closeSheet(); refreshSoon(); } catch {} };
+  });
+}
+async function openForeignDevices() {
+  openSheet("Sensors", "Other players nearby", `<div class="empty"><span class="spin"></span> Pinging…</div>`);
+  try { const d = await api(`/replicants/${S.code}/scan/devices?limit=50`, { quiet: true }); const list = d.devices || []; $("#sheetBody").innerHTML = list.length ? `<div class="sub">${d.device_count ?? list.length} foreign devices in ${esc(d.star || S.star)}</div><div class="list">` + list.map(x => `<div class="card"><div class="row"><span class="ttl">${esc(titleCase(x.device_type))}</span><span class="pill m">${esc(x.owner_name || x.owner_replicant_code)}</span></div><div class="sub">${esc(x.device_code)} · ${esc(x.location)}</div></div>`).join("") + `</div>` : `<div class="empty">No other players' devices detected in this system.</div>`; }
+  catch (e) { $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ================= devices ================= */
+function devIcon(t = "") {
+  const c = /vessel/.test(t) ? "#ffc14d" : /mining|rig/.test(t) ? "#38e8ff" : /survey|sensor|observ/.test(t) ? "#c18bff" : /relay|beacon|hub|slingshot/.test(t) ? "#ff3fb4" : /transport|cargo|haul/.test(t) ? "#4dffa6" : "#8ea2ff";
+  const p = /vessel/.test(t) ? "M10 2l6 14-6-4-6 4z" : /mining|rig/.test(t) ? "M10 2l7 8-7 8-7-8z" : /survey|sensor|observ/.test(t) ? "M2 10c3-5 13-5 16 0-3 5-13 5-16 0zM10 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" : /relay|beacon/.test(t) ? "M10 18V9M5 6a7 7 0 0 1 10 0M3 3a10 10 0 0 1 14 0M10 9a1.5 1.5 0 1 0 0-.1z" : /slingshot/.test(t) ? "M10 3a7 7 0 1 0 .1 0zM10 7a3 3 0 1 0 .1 0z" : /matrix/.test(t) ? "M10 2l7 4v8l-7 4-7-4V6z" : "M4 4h12v12H4z";
+  return `<svg viewBox="0 0 20 20" width="22" height="22" fill="none" stroke="${c}" stroke-width="1.6" style="filter:drop-shadow(0 0 4px ${c})"><path d="${p}"/></svg>`;
+}
+function devRow(d, attr = "data-dev") {
+  const sc = statusColor(d.status);
+  return `<button class="tap" ${attr}="${esc(d.device_code)}"><div class="row"><span style="display:flex;gap:10px;align-items:center;min-width:0">${devIcon(d.device_type)}<span style="min-width:0"><span class="ttl" style="display:block">${esc(titleCase(d.device_type))}</span><span class="sub">${esc(d.device_code)}${d.stowed_in_device_code ? " · stowed" : d.location ? " · " + esc(d.location) : ""}</span></span></span><span class="pill" style="color:${sc};border-color:${sc}">${esc(d.status || "")}</span></div>${d.operational_capacity != null ? `<div class="bar"><i style="width:${Math.min(100, d.operational_capacity <= 1 ? d.operational_capacity * 100 : d.operational_capacity)}%;background:${d.operational_capacity < 40 ? "var(--bad)" : "rgba(77,255,166,.6)"}"></i></div>` : ""}</button>`;
+}
+const CMD = {
+  travel: [{ k: "destination", t: "loc" }],
+  start_mining: [{ k: "resource_type", t: "res" }, { k: "target", t: "text", opt: 1, ph: "site code (optional), e.g. …-SITE-0 or …-SAL-1" }],
+  retarget: [{ k: "resource_type", t: "res" }],
+  stow: [{ k: "target", t: "dev", opt: 1 }],
+  attach: [{ k: "targets", t: "devs" }], detach: [{ k: "targets", t: "devs", opt: 1 }],
+  adopt: [{ k: "targets", t: "devs" }], release: [{ k: "targets", t: "devs" }],
+  collect_resources: [{ k: "resources", t: "resmap" }], deposit_resources: [{ k: "resources", t: "resmap", opt: 1 }],
+  enqueue_print: [{ k: "device_type", t: "bp" }, { k: "quantity", t: "int", opt: 1 }],
+  dequeue_print: [{ k: "index", t: "int" }],
+  repair: [{ k: "target", t: "dev" }], replicate: [{ k: "target", t: "dev" }],
+  set_directive: [{ k: "directive", t: "directive" }, { k: "configuration", t: "json", opt: 1 }],
+  change_owner: [{ k: "target", t: "text", ph: "replicant code (your own)" }],
+  rename: [{ k: "designation", t: "loc" }, { k: "new_name", t: "text" }],
+  set_welcome_message: [{ k: "message", t: "textarea" }],
+  message: [{ k: "channel", t: "text", ph: "#general" }, { k: "text", t: "textarea" }],
+  comment: [{ k: "message", t: "textarea" }],
+  detonate: [{ k: "destination", t: "loc" }, { k: "target", t: "text" }],
+  prospect: [{ k: "direction", t: "json", opt: 1, ph: "[x, y, z]" }],
+  triangulate: [{ k: "signature", t: "text" }, { k: "target", t: "json", ph: "[x, y, z]" }],
+  stellar_census: [{ k: "page", t: "int", opt: 1 }, { k: "per_page", t: "int", opt: 1 }]
+};
+const DANGER = /^(decommission|change_owner|detonate|clear_queue|deactivate)$/;
+const DIRECTIVE_TPL = {
+  survey_system: { planets: "all", moons: "all", recall: true }, gather_resources: { carbon: 25, conductive: 50, silicates: 25, structural: 100 },
+  maintain_ratios: { structural: 0.4, conductive: 0.2, silicates: 0.15, carbon: 0.15, volatiles: 0.05, rares: 0.05 }, gather_salvage: { location: "", recall: true },
+  delivery: { route: { collect: "", deliver: "" }, requirement: { carbon: 50 } }, shuttle: { collect: "", deliver: "", priority: ["carbon"] }, ferry: { collect: "", deliver: "", priority: [] },
+  consolidate: { deliver: "", priority: [] }, trade: { name: "My Shop", description: "", announcement: "" }
+};
+async function openDevice(code) {
+  openSheet("Device", code, `<div class="empty"><span class="spin"></span> Linking…</div>`);
+  let d; try { d = await api(`/devices/${code}`, { quiet: true }); } catch (e) { $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const i = S.devices.findIndex(x => x.device_code === code); if (i >= 0) S.devices[i] = { ...S.devices[i], ...d };
+  if ($("#sheetTitle").textContent !== code) return;
+  $("#sheetKicker").textContent = titleCase(d.device_type);
+  const cmds = (d.available_commands || []);
+  let h = `<div class="card"><div class="row"><span style="display:flex;gap:10px;align-items:center">${devIcon(d.device_type)}<span class="ttl">${esc(titleCase(d.device_type))}</span></span><span class="pill" style="color:${statusColor(d.status)};border-color:${statusColor(d.status)}">${esc(d.status)}</span></div>${kv(d, ["location", "operational_capacity", "stowed_in_device_code", "attached_to_device_code", "controller_device_code", "linked_device", "in_control_range", "stow_used", "stow_capacity", "queue_size"])}<div>${(d.features || []).map(f => `<span class="pill c">${esc(f)}</span>`).join(" ")}</div></div>`;
+  if (d.mining) h += `<div class="card cy"><div class="row"><span class="lbl">Mining</span><span class="pill" style="color:${RCOL(d.mining.resource_type)};border-color:${RCOL(d.mining.resource_type)}">${esc(d.mining.resource_type)}</span></div>${kv(d.mining, ["availability", "density", "cycle_time_seconds", "quantity_mined", "pending_quantity", "started_at"])}</div>`;
+  if ((d.stowed_devices || []).length) h += `<div class="sec">Stowed inside</div><div class="list">` + d.stowed_devices.map(s => `<button class="tap" data-dev="${esc(s.device_code)}"><div class="row"><span style="display:flex;gap:10px;align-items:center">${devIcon(s.device_type)}<span class="ttl">${esc(titleCase(s.device_type))}</span></span><span class="sub">${esc(s.device_code)}</span></div></button>`).join("") + `</div>`;
+  if ((d.print_queue || []).length) h += `<div class="sec">Print queue</div>` + d.print_queue.map((q, n) => `<div class="card"><div class="row"><span class="ttl">${n + 1}. ${esc(titleCase(q.device_type || q.type || "item"))}</span><span class="sub">${q.completes_at ? "done " + esc(hhmm(q.completes_at)) : ""}</span></div></div>`).join("");
+  h += `<div class="sec">Commands</div><div class="btns">` + (cmds.length ? cmds.map(c => `<button class="btn ${DANGER.test(c) ? "danger" : /start_mining|travel|deploy|activate|launch|scan|search/.test(c) ? "hot" : ""}" data-cmd="${esc(c)}">${esc(c.replace(/_/g, " ").toUpperCase())}</button>`).join("") : `<span class="sub">No commands available in its current state.</span>`) + `</div>`;
+  h += `<div class="sec">Tags</div><div class="composer"><input class="in" id="tagIn" value="${esc((d.tags || []).join(", "))}" placeholder="comma separated"><button class="btn" id="tagSave">SAVE</button></div>`;
+  h += `<details id="logBox"><summary class="lbl">Device log</summary><div class="sub">Loading…</div></details><details><summary class="lbl">Raw data</summary>${jsonBlock(d)}</details>`;
+  const B = $("#sheetBody"); B.innerHTML = h;
+  $$("[data-cmd]", B).forEach(b => b.onclick = () => commandForm(d, b.dataset.cmd));
+  $$("[data-dev]", B).forEach(b => b.onclick = () => openDevice(b.dataset.dev));
+  $("#tagSave", B).onclick = async e => { const tags = $("#tagIn", B).value.split(",").map(s => s.trim().toLowerCase()).filter(Boolean); try { await busy(e.currentTarget, api(`/devices/${code}`, { method: "PATCH", body: { configuration: { tags } } })); toast("Tags saved"); } catch {} };
+  $("#logBox", B).addEventListener("toggle", async ev => { if (!ev.target.open || ev.target._l) return; ev.target._l = 1; try { const l = await api(`/devices/${code}/logs?latest=true&limit=25`, { quiet: true }); ev.target.querySelector(".sub").outerHTML = `<div class="feed">` + (l.events || []).map(x => `<div class="ev"><span class="t">${esc(hhmm(x.created_at))}</span><div class="x">${esc(x.message || x.event_type)}</div></div>`).join("") + `</div>`; } catch (er) { ev.target.querySelector(".sub").textContent = er.message; } });
+}
+function resPicker(id, sel) { return `<div class="chips">` + RES.map(([r]) => `<button class="chip res" style="--rc:${RCOL(r)}" data-rp="${id}" data-r="${r}" aria-pressed="${r === sel}">${titleCase(r)}</button>`).join("") + `</div>`; }
+function wireResPicker(B, id) { $$(`[data-rp="${id}"]`, B).forEach(b => b.onclick = () => $$(`[data-rp="${id}"]`, B).forEach(x => x.setAttribute("aria-pressed", x === b))); }
+function locSelect(id, val) {
+  const locs = allLocations(), groups = {};
+  for (const l of locs) (groups[l.kind] ||= []).push(l);
+  return `<select class="in" id="${id}"><option value="">— pick a location —</option>` + Object.entries(groups).map(([k, ls]) => `<optgroup label="${esc(titleCase(k))}">` + ls.map(l => `<option value="${esc(l.code)}" ${l.code === val ? "selected" : ""}>${esc(l.code)} · ${esc(l.label)}</option>`).join("") + `</optgroup>`).join("") + `</select><input class="in" id="${id}_t" placeholder="…or type any code (other stars too)" style="margin-top:6px">`;
+}
+function commandForm(d, c) {
+  const spec = CMD[c] || [];
+  if (!spec.length && !DANGER.test(c)) return runCmd(d, c, {});
+  let h = `<div class="sub">${esc(d.device_code)} · ${esc(titleCase(d.device_type))}</div>`;
+  for (const f of spec) {
+    const id = "f_" + f.k; h += `<label class="field"><span>${esc(titleCase(f.k))}${f.opt ? " · optional" : ""}</span>`;
+    if (f.t === "loc") h += locSelect(id, c === "travel" ? "" : "");
+    else if (f.t === "res") h += resPicker(id, d.mining?.resource_type);
+    else if (f.t === "dev" || f.t === "devs") h += `<select class="in" id="${id}" ${f.t === "devs" ? "multiple size=5" : ""}>${f.t === "dev" ? '<option value="">—</option>' : ""}${S.devices.filter(x => x.device_code !== d.device_code).map(x => `<option value="${esc(x.device_code)}">${esc(x.device_code)} · ${esc(titleCase(x.device_type))} · ${esc(x.location || "stowed")}</option>`).join("")}</select>`;
+    else if (f.t === "bp") h += `<select class="in" id="${id}">${S.blueprints.map(b => `<option value="${esc(b.device_type)}">${esc(titleCase(b.device_type))}</option>`).join("")}</select>`;
+    else if (f.t === "directive") { const dirs = bp(d.device_type)?.directives || Object.keys(DIRECTIVE_TPL); h += `<select class="in" id="${id}">${dirs.map(x => `<option>${esc(x)}</option>`).join("")}</select>`; }
+    else if (f.t === "resmap") h += `<div class="gauges" style="grid-template-columns:repeat(3,1fr)">${RES.map(([r]) => `<label class="field"><span style="color:${RCOL(r)}">${r}</span><input class="in" type="number" min="0" inputmode="numeric" data-rm="${r}" placeholder="0"></label>`).join("")}</div>`;
+    else if (f.t === "int") h += `<input class="in" id="${id}" type="number" inputmode="numeric">`;
+    else if (f.t === "json" || f.t === "textarea") h += `<textarea class="in" id="${id}" placeholder="${esc(f.ph || "")}"></textarea>`;
+    else h += `<input class="in" id="${id}" placeholder="${esc(f.ph || "")}">`;
+    h += `</label>`;
+  }
+  h += `<details><summary class="lbl">Extra JSON args (advanced)</summary><textarea class="in" id="f__extra" placeholder='{"key": "value"}'></textarea></details>`;
+  if (DANGER.test(c)) h += `<div class="card" style="border-color:var(--bad)"><div class="ttl" style="color:var(--bad)">Confirm ${esc(c.replace(/_/g, " "))}</div><div class="sub">${c === "decommission" ? "The device flies to an autofactory and is broken down (about 60% of resources recovered)." : c === "deactivate" ? "Stops whatever this device is doing." : "This can't be undone."}</div></div>`;
+  h += `<button class="btn ${DANGER.test(c) ? "danger" : "hot"}" id="cmdGo">${esc(c.replace(/_/g, " ").toUpperCase())}</button>`;
+  openSheet(titleCase(d.device_type), c.replace(/_/g, " "), h, B => {
+    for (const f of spec) if (f.t === "res") wireResPicker(B, "f_" + f.k);
+    const dsel = $("#f_directive", B); if (dsel) { const fill = () => { const t = DIRECTIVE_TPL[dsel.value]; const ta = $("#f_configuration", B); if (ta && t && !ta._edited) ta.value = JSON.stringify(t, null, 2); }; dsel.onchange = fill; fill(); $("#f_configuration", B)?.addEventListener("input", e => e.target._edited = 1); }
+    $("#cmdGo", B).onclick = async e => {
+      const args = {};
+      try {
+        for (const f of spec) {
+          const id = "f_" + f.k; let v;
+          if (f.t === "loc") v = ($("#" + id + "_t", B).value.trim().toUpperCase() || $("#" + id, B).value);
+          else if (f.t === "res") v = B.querySelector(`[data-rp="${id}"][aria-pressed="true"]`)?.dataset.r;
+          else if (f.t === "devs") v = [...$("#" + id, B).selectedOptions].map(o => o.value);
+          else if (f.t === "resmap") { v = {}; $$("[data-rm]", B).forEach(i => { if (+i.value > 0) v[i.dataset.rm] = +i.value; }); if (!Object.keys(v).length) v = undefined; }
+          else if (f.t === "int") v = $("#" + id, B).value === "" ? undefined : +$("#" + id, B).value;
+          else if (f.t === "json") { const s = $("#" + id, B).value.trim(); v = s ? JSON.parse(s) : undefined; }
+          else v = $("#" + id, B).value.trim() || undefined;
+          if (Array.isArray(v) && !v.length) v = undefined;
+          if (v === undefined || v === "") { if (!f.opt) throw new Error(`${titleCase(f.k)} is required`); continue; }
+          args[f.k] = v;
+        }
+        const ex = $("#f__extra", B).value.trim(); if (ex) Object.assign(args, JSON.parse(ex));
+      } catch (er) { return toast(er.message, "Check the form", "var(--bad)"); }
+      await runCmd(d, c, args, e.currentTarget);
+    };
+  });
+}
+async function runCmd(d, c, args, btn) {
+  try {
+    const r = await busy(btn, cmd(d.device_code, c, args));
+    toast(`${d.device_code}: ${c.replace(/_/g, " ")} → ${r?.status || "ok"}`, titleCase(d.device_type), "var(--ok)");
+    if (c === "travel" && d.device_code === S.rep?.hosted_device_code && r?.arrives_at) { S.travel = { origin: d.location, destination: args.destination, departed_at: r.departed_at || new Date().toISOString(), arrives_at: r.arrives_at }; store.set("travel", S.travel); }
+    refreshSoon(); setTimeout(() => openDevice(d.device_code), 700);
+  } catch {}
+}
+function openVessel() { const v = vessel(); if (v) openDevice(v.device_code); }
+
+/* ================= screens ================= */
+function setTab(t) {
+  S.tab = t;
+  $$("#dock button").forEach(b => b.setAttribute("aria-current", b.dataset.tab === t));
+  ["fleet", "forge", "comms", "more"].forEach(x => $("#scr-" + x).hidden = x !== t);
+  $("#deck").hidden = t !== "map"; $(".mapctl").hidden = t !== "map"; $("#objCard").style.visibility = t === "map" ? "" : "hidden";
+  if (t === "comms") { S.newComms = 0; renderBadges(); }
+  renderTab();
+}
+$$("#dock button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$("#btnInbox").onclick = () => { S.sub.comms = "inbox"; setTab("comms"); };
+$("#objCard").onclick = () => { S.sub.more = "missions"; setTab("more"); };
+function scrHead(title, right = "") { return `<header><h2 class="glow-c">${esc(title)}</h2><div class="btns">${right}</div></header>`; }
+function tabsHtml(key, items) { const cur = S.sub[key] || items[0][0]; return `<div class="tabs">` + items.map(([k, l]) => `<button class="chip" data-sub="${key}:${k}" aria-pressed="${k === cur}">${esc(l)}</button>`).join("") + `</div>`; }
+function wireTabs(root) { $$("[data-sub]", root).forEach(b => b.onclick = () => { const [k, v] = b.dataset.sub.split(":"); S.sub[k] = v; renderTab(); }); }
+function renderTab() { if (S.tab === "fleet") renderFleet(); else if (S.tab === "forge") renderForge(); else if (S.tab === "comms") renderComms(); else if (S.tab === "more") renderMore(); }
+
+/* ---- fleet ---- */
+function renderFleet() {
+  const root = $("#scr-fleet"); const f = S.sub.fleetFilter || "all";
+  const types = [...new Set(S.devices.map(d => d.device_type))];
+  let list = S.devices.filter(d => f === "all" || d.device_type === f);
+  const groups = {}; for (const d of list) (groups[d.stowed_in_device_code ? "Stowed in " + d.stowed_in_device_code : d.location || "Unknown"] ||= []).push(d);
+  const keepScroll = root.querySelector(".body")?.scrollTop;
+  root.innerHTML = scrHead("FLEET", `<button class="btn sm" id="flRefresh">REFRESH</button>`) +
+    `<div class="tabs"><button class="chip" data-ff="all" aria-pressed="${f === "all"}">All ${S.devices.length}</button>${types.map(t => `<button class="chip" data-ff="${esc(t)}" aria-pressed="${f === t}">${esc(titleCase(t))} ${S.devices.filter(d => d.device_type === t).length}</button>`).join("")}</div>` +
+    `<div class="body">` + (Object.keys(groups).length ? Object.entries(groups).map(([g, ds]) => `<div class="sec">${esc(g)}</div><div class="list">${ds.map(d => devRow(d)).join("")}</div>`).join("") : `<div class="empty">No devices.</div>`) + `</div>`;
+  if (keepScroll) root.querySelector(".body").scrollTop = keepScroll;
+  $$("[data-ff]", root).forEach(b => b.onclick = () => { S.sub.fleetFilter = b.dataset.ff; renderFleet(); });
+  $$("[data-dev]", root).forEach(b => b.onclick = () => openDevice(b.dataset.dev));
+  $("#flRefresh").onclick = e => busy(e.currentTarget, refreshCore());
+}
+
+/* ---- forge ---- */
+function renderForge() {
+  const root = $("#scr-forge"), sub = S.sub.forge || "build", inv = hereInv(), v = vessel();
+  let h = scrHead("FORGE") + tabsHtml("forge", [["build", "Blueprints"], ["stock", "Stockpiles"], ["queue", "Print queue"]]) + `<div class="body">`;
+  if (sub === "build") {
+    h += `<div class="sub">Costs are checked against your stockpile at ${esc(S.rep?.location || "your location")}. Your vessel prints one item at a time.</div>`;
+    h += S.blueprints.map(b => { const ok = affordable(b, inv); return `<div class="card ${ok ? "cy" : ""}"><div class="row"><span style="display:flex;gap:10px;align-items:center">${devIcon(b.device_type)}<span class="ttl">${esc(titleCase(b.device_type))}</span></span><span class="pill">${fmtDur(b.print_time)}</span></div><div class="sub" style="font-family:var(--display)">${esc(b.short_description || "")}</div>${costChips(b.resources, inv)}<div class="btns"><button class="btn ${ok ? "hot" : ""}" data-print="${esc(b.device_type)}" ${ok ? "" : "disabled"}>PRINT</button><button class="btn sm" data-track="${esc(b.device_type)}">TRACK ON MAP</button><button class="btn sm" data-info="${esc(b.device_type)}">INFO</button></div></div>`; }).join("") || `<div class="empty">No blueprints loaded.</div>`;
+  } else if (sub === "stock") {
+    const locs = Object.keys(S.inv);
+    const total = {}; for (const l of locs) for (const [r, n] of Object.entries(S.inv[l])) total[r] = (total[r] || 0) + n;
+    h += `<div class="card cy"><div class="lbl">All locations</div>${resBars(total)}</div>` + locs.map(l => `<div class="card"><div class="row"><span class="ttl">${esc(l)}</span>${l === S.rep?.location ? '<span class="pill a">here</span>' : ""}</div>${resBars(S.inv[l])}</div>`).join("") || `<div class="empty">Nothing mined yet.</div>`;
+  } else {
+    const q = v?.print_queue || [];
+    h += `<div class="card"><div class="row"><span class="ttl">Vessel printer</span><span class="pill a">${esc(S.rep?.status || "")}</span></div>${q.length ? q.map((x, n) => `<div class="row sub"><span>${n + 1}. ${esc(titleCase(x.device_type || x.type))}</span><span>${x.completes_at ? esc(hhmm(x.completes_at)) : ""}</span></div>`).join("") : `<div class="sub">Queue empty.</div>`}<div class="btns"><button class="btn danger sm" id="pqCancel">CANCEL CURRENT</button><button class="btn sm" id="pqClear">CLEAR QUEUE</button></div></div>`;
+    const afs = S.devices.filter(d => (d.features || []).includes("print") && d.device_code !== v?.device_code);
+    h += afs.map(a => `<div class="card"><div class="row"><span class="ttl">${esc(titleCase(a.device_type))} ${esc(a.device_code)}</span><span class="pill">${esc(a.status)}</span></div>${(a.print_queue || []).map((x, n) => `<div class="sub">${n + 1}. ${esc(titleCase(x.device_type || ""))}</div>`).join("")}<button class="btn sm" data-dev="${esc(a.device_code)}">OPEN</button></div>`).join("");
+  }
+  root.innerHTML = h + `</div>`; wireTabs(root);
+  $$("[data-print]", root).forEach(b => b.onclick = () => doPrint(b.dataset.print, b));
+  $$("[data-track]", root).forEach(b => b.onclick = () => { S.forgeTarget = b.dataset.track; store.set("forgeTarget", S.forgeTarget); setTab("map"); renderDeck(); });
+  $$("[data-info]", root).forEach(b => b.onclick = () => { const x = bp(b.dataset.info); openSheet("Blueprint", titleCase(x.device_type), `<div class="card"><div>${esc(x.description || "")}</div>${kv(x, ["print_time", "stow_capacity", "cargo_capacity", "attach_capacity", "relay_range", "strength", "queue_size"])}<div>${(x.features || []).map(f => `<span class="pill c">${esc(f)}</span>`).join(" ")}</div>${(x.directives || []).length ? `<div class="sub">Directives: ${esc(x.directives.join(", "))}</div>` : ""}</div>${costChips(x.resources, hereInv())}`); });
+  $$("[data-dev]", root).forEach(b => b.onclick = () => openDevice(b.dataset.dev));
+  $("#pqCancel", root) && ($("#pqCancel", root).onclick = async e => { try { await busy(e.currentTarget, api(`/replicants/${S.code}/print`, { method: "POST", body: { command: "cancel" } })); toast("Print cancelled"); refreshSoon(); } catch {} });
+  $("#pqClear", root) && ($("#pqClear", root).onclick = async e => { try { await busy(e.currentTarget, api(`/replicants/${S.code}/print`, { method: "POST", body: { command: "clear_queue" } })); toast("Queue cleared"); refreshSoon(); } catch {} });
+}
+
+/* ---- comms ---- */
+const relays = () => S.devices.filter(d => /relay|system_hub/.test(d.device_type) && /relay|active/.test(d.status || ""));
+async function renderComms() {
+  const root = $("#scr-comms"), sub = S.sub.comms || "feed";
+  let h = scrHead("COMMS", `<span class="lbl"><span class="dot ${S.live ? "on" : ""}"></span> ${S.live ? "LIVE" : "OFFLINE"}</span>`) + tabsHtml("comms", [["feed", "Live feed"], ["inbox", `Inbox${S.unread ? " · " + S.unread : ""}`], ["crew", "Crew"], ["bobnet", "BobNet"]]) + `<div class="body" id="cbody">`;
+  if (sub === "feed") {
+    const f = S.sub.feedCat || "all"; const cats = [...new Set(S.events.map(e => e.category || e.event.split(".")[0]))];
+    h += `<div class="chips"><button class="chip" data-fc="all" aria-pressed="${f === "all"}">All</button>${cats.map(c => `<button class="chip" data-fc="${esc(c)}" aria-pressed="${f === c}">${esc(c)}</button>`).join("")}</div>`;
+    const evs = S.events.filter(e => f === "all" || (e.category || e.event.split(".")[0]) === f).slice(-150).reverse();
+    h += evs.length ? `<div class="feed">` + evs.map(e => { const cat = e.category || e.event.split(".")[0]; return `<div class="ev" style="--ec:${EVC[cat] || "var(--line)"}"><span class="t">${esc(hhmm(e.created_at))}</span><div class="x"><small>${esc(e.event)}${e.location ? " · " + esc(e.location) : ""}</small>${esc(describe(e))}</div></div>`; }).join("") + `</div>` : `<div class="empty">No events yet. Everything your devices do shows up here live.</div>`;
+    root.innerHTML = h + `</div>`; wireTabs(root);
+    $$("[data-fc]", root).forEach(b => b.onclick = () => { S.sub.feedCat = b.dataset.fc; renderComms(); });
+    return;
+  }
+  if (sub === "inbox") {
+    root.innerHTML = h + `<div class="empty"><span class="spin"></span> Loading inbox…</div></div>`; wireTabs(root);
+    try {
+      const d = await api("/messages?latest=true&limit=40", { quiet: true }); if (S.tab !== "comms" || (S.sub.comms || "feed") !== "inbox") return;
+      const ms = d.messages || [];
+      $("#cbody").innerHTML = `<div class="btns"><button class="btn sm" id="mAll">MARK ALL READ</button></div>` + (ms.length ? ms.map(m => `<div class="card msg ${m.is_read ? "" : "unread"}" data-mid="${m.id}"><div class="row"><span class="lbl">${esc(m.category || "")} · ${esc(m.subcategory || m.message_type || "")}</span><span class="sub">${esc(ago(m.created_at))}</span></div><div class="ttl">${esc(m.title)}</div><div class="bd">${esc(m.body)}</div>${m.is_read ? "" : `<button class="btn sm" data-read="${m.id}">MARK READ</button>`}</div>`).join("") : `<div class="empty">Inbox empty.</div>`);
+      $("#mAll").onclick = async e => { try { await busy(e.currentTarget, api("/messages/read", { method: "POST", body: { mark_all: true } })); setUnread(0); renderComms(); } catch {} };
+      $$("[data-read]", root).forEach(b => b.onclick = async () => { try { await busy(b, api("/messages/read", { method: "POST", body: { ids: [+b.dataset.read] } })); b.closest(".msg").classList.remove("unread"); b.remove(); } catch {} });
+    } catch (e) { $("#cbody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    return;
+  }
+  if (sub === "crew") { root.innerHTML = h + `</div>`; wireTabs(root); renderCrew($("#cbody")); return; }
+  if (sub === "bobnet") { root.innerHTML = h + `</div>`; wireTabs(root); renderBobnet($("#cbody")); return; }
+}
+function friendCard(f, here) {
+  return `<div class="card ${here ? "hl" : ""}"><div class="row"><span style="min-width:0"><span class="ttl" style="display:block">${esc(f.name)}</span><span class="sub">${esc(f.replicant_code)} · last seen ${esc(f.last_location || "unknown")}${f.checked ? " · checked " + esc(ago(f.checked)) : ""}</span></span>${here ? '<span class="pill a">in your system</span>' : f.is_npc ? '<span class="pill">NPC</span>' : '<span class="pill m">crew</span>'}</div>
+  ${f.profile ? `<div class="sub" style="font-family:var(--display)">${esc([f.profile.pronouns, f.profile.description].filter(Boolean).join(" · ") || "No public profile yet.")}${f.profile.plan ? `<br><b>Plan:</b> ${esc(f.profile.plan)}` : ""}${f.profile.project ? `<br><b>Project:</b> ${esc(f.profile.project)}` : ""}</div>` : ""}
+  <div class="btns"><button class="btn sm" data-fref="${esc(f.replicant_code)}">REFRESH</button><button class="btn sm" data-fmsg="${esc(f.replicant_code)}">MESSAGE</button>${starDist(f.last_location) ? `<button class="btn sm hot" data-fgo="${esc(f.last_location)}">ROUTE · ${esc(starDist(f.last_location))}</button>` : ""}<button class="btn sm danger" data-frm="${esc(f.replicant_code)}">REMOVE</button></div></div>`;
+}
+let STARS = store.get("starsCache", null);
+function starDist(star) { const s = (STARS?.stars || []).find(x => x.designation === star); return s && s.distance_from_replicant ? s.distance_from_replicant.toFixed(1) + " LY" : null; }
+function inSystem(code) { return Object.values(S.sys?.replicants || {}).some(r => r.replicant_code === code); }
+function renderCrew(B) {
+  const fr = S.friends;
+  let h = `<div class="card cy"><div class="lbl">Find a player</div><div class="composer"><input class="in" id="crewQ" placeholder="search by replicant name" autocomplete="off"><button class="btn hot" id="crewGo">SEARCH</button></div><div id="crewRes" class="list"></div></div>`;
+  h += `<div class="sec">Your crew · ${fr.length}</div>` + (fr.length ? `<div class="list">${fr.map(f => friendCard(f, inSystem(f.replicant_code))).join("")}</div>` : `<div class="empty">Search for your friend's replicant name and add them. You'll see where they were last seen, their public profile, and a route to their star when it's within range.</div>`);
+  const others = Object.entries(S.sys?.replicants || {}).filter(([, r]) => r.replicant_code !== S.code);
+  h += `<div class="sec">In your system now</div>` + (others.length ? others.map(([n, r]) => `<div class="card"><div class="row"><span class="ttl">${esc(n)}</span><button class="btn sm" data-fadd='${esc(JSON.stringify({ name: n, replicant_code: r.replicant_code, last_location: S.star }))}'>ADD</button></div><div class="sub">${esc(r.location)} · ${esc(ago(r.last_active))}</div></div>`).join("") : `<div class="empty">No other players in ${esc(S.star || "this system")}. Starter systems are private; players meet up after the final tutorial sends you to SOL.</div>`);
+  const mp = S.events.filter(e => e.event?.startsWith("multiplayer.")).slice(-10).reverse();
+  if (mp.length) h += `<div class="sec">Recent arrivals</div><div class="feed">` + mp.map(e => `<div class="ev" style="--ec:var(--mag)"><span class="t">${esc(hhmm(e.created_at))}</span><div class="x">${esc(describe(e))}</div></div>`).join("") + `</div>`;
+  h += `<div class="sec">Your public profile</div><button class="tap" id="crewProf"><span class="ttl">Edit how other players see you</span><span class="sub">description, plan, project, pronouns</span></button>`;
+  B.innerHTML = h;
+  const search = async e => { const q = $("#crewQ").value.trim(); const out = $("#crewRes"); out.innerHTML = `<div class="sub"><span class="spin"></span> Searching…</div>`; try { const d = await busy(e?.currentTarget, api(`/replicants?name=${encodeURIComponent(q)}&limit=25${q ? "" : "&latest=true"}`, { quiet: true })); const rs = d.replicants || []; out.innerHTML = rs.length ? rs.map(r => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span style="min-width:0"><span class="ttl" style="display:block">${esc(r.name)} ${r.is_npc ? '<span class="pill">npc</span>' : ""}</span><span class="sub">${esc(r.replicant_code)} · ${esc(r.last_location || "location unknown")}</span></span>${r.replicant_code === S.code ? '<span class="pill a">you</span>' : S.friends.some(f => f.replicant_code === r.replicant_code) ? '<span class="pill o">added</span>' : `<button class="btn sm hot" data-fadd='${esc(JSON.stringify(r))}'>ADD</button>`}</div>`).join("") : `<div class="sub">No replicants match "${esc(q)}".</div>`; wireAdd(out); } catch (er) { out.innerHTML = `<div class="sub">${esc(er.message)}</div>`; } };
+  $("#crewGo").onclick = search; $("#crewQ").onkeydown = e => { if (e.key === "Enter") search(); };
+  const wireAdd = R => $$("[data-fadd]", R).forEach(b => b.onclick = async () => { const r = JSON.parse(b.dataset.fadd); if (!S.friends.some(f => f.replicant_code === r.replicant_code)) { S.friends.push({ ...r, checked: new Date().toISOString() }); store.set("friends", S.friends); } toast(`${r.name} added to your crew`, "Crew", "var(--mag)"); refreshFriend(r.replicant_code); renderCrew(B); });
+  wireAdd(B);
+  $$("[data-fref]", B).forEach(b => b.onclick = () => busy(b, refreshFriend(b.dataset.fref)).then(() => renderCrew(B)));
+  $$("[data-frm]", B).forEach(b => b.onclick = () => { S.friends = S.friends.filter(f => f.replicant_code !== b.dataset.frm); store.set("friends", S.friends); renderCrew(B); });
+  $$("[data-fmsg]", B).forEach(b => b.onclick = () => { const f = S.friends.find(x => x.replicant_code === b.dataset.fmsg); S.chatDraft = `@${f.name} `; S.sub.comms = "bobnet"; renderComms(); });
+  $$("[data-fgo]", B).forEach(b => b.onclick = () => travelVessel(b.dataset.fgo));
+  $("#crewProf").onclick = () => editProfile();
+}
+async function refreshFriend(code) {
+  const f = S.friends.find(x => x.replicant_code === code); if (!f) return;
+  try { f.profile = await api(`/replicants/${code}`, { quiet: true }); } catch {}
+  try { const d = await api(`/replicants?name=${encodeURIComponent(f.name)}&limit=10`, { quiet: true }); const hit = (d.replicants || []).find(r => r.replicant_code === code); if (hit) { f.last_location = hit.last_location; f.name = hit.name; } } catch {}
+  f.checked = new Date().toISOString(); store.set("friends", S.friends);
+}
+async function renderBobnet(B) {
+  const rl = relays(); const subs = S.me?.bobnet_channels || [];
+  let h = "";
+  if (!rl.length) h += `<div class="card hl"><div class="ttl glow-a">BobNet offline</div><div class="sub" style="font-family:var(--display);font-size:.84rem">BobNet is the galaxy-wide chat. It rides on the FTL relay network, so you need an <b>active FTL relay</b> (activated at an L4/L5 Lagrange point) or a <b>system hub</b> in your current system. Until then you can't send or read chat, but you can set up your channels below so you're ready.</div><div class="sub">Tip: agree on a private channel name with your friend, e.g. #${esc((S.rep?.name || "crew").toLowerCase().replace(/[^a-z0-9]/g, ""))}-crew. Sending to a channel auto-subscribes you.</div></div>`;
+  h += `<div class="card"><div class="lbl">Subscribed channels</div><div class="chips">${subs.map(c => `<button class="chip" data-ch="${esc(c)}" aria-pressed="${c === S.chatChannel}">${esc(c)}</button>`).join("")}</div><div class="composer"><input class="in" id="chAdd" placeholder="#new-channel"><button class="btn sm" id="chAddGo">SUBSCRIBE</button></div></div>`;
+  h += `<div class="card cy"><div class="composer"><input class="in" id="chTo" value="${esc(S.chatChannel)}" style="max-width:40%"><span></span></div><div class="composer"><input class="in" id="chText" placeholder="${rl.length ? "message" : "needs an active relay"}" value="${esc(S.chatDraft || "")}" maxlength="500"><button class="btn hot" id="chSend" ${rl.length ? "" : "disabled"}>SEND</button></div></div>`;
+  if (rl.length) h += `<div class="row"><span class="lbl">Via ${esc(rl[0].device_code)} · ${esc(rl[0].location)}</span><label class="lbl"><input type="checkbox" id="chNpc" ${S.sub.npcs === false ? "" : "checked"}> NPCs</label></div><div id="chLog" class="chat"><div class="sub"><span class="spin"></span> Reading relay log…</div></div><button class="btn sm" id="chChans">BROWSE ALL CHANNELS</button>`;
+  const live = S.events.filter(e => e.event === "bobnet.new").slice(-20).reverse();
+  if (live.length) h += `<div class="sec">Live</div><div class="chat">` + live.map(e => `<div class="c"><b>${esc(e.payload.replicant_name)}</b> <span class="sub">${esc(e.payload.channel)} · ${esc(e.payload.current_star)} · ${esc(hhmm(e.created_at))}</span><div>${esc(e.payload.message)}</div></div>`).join("") + `</div>`;
+  B.innerHTML = h; S.chatDraft = "";
+  $$("[data-ch]", B).forEach(b => b.onclick = () => { S.chatChannel = b.dataset.ch; store.set("chatChannel", S.chatChannel); renderBobnet(B); });
+  $("#chAddGo").onclick = async e => { let c = $("#chAdd").value.trim(); if (!c) return; if (!c.startsWith("#")) c = "#" + c; try { await busy(e.currentTarget, api("/accounts/me", { method: "PATCH", body: { bobnet_channels: [...new Set([...subs, c])] } })); S.me = await api("/accounts/me", { quiet: true }); S.chatChannel = c; store.set("chatChannel", c); toast("Subscribed to " + c, "BobNet", "var(--mag)"); renderBobnet(B); } catch {} };
+  $("#chSend").onclick = async e => { const text = $("#chText").value.trim(); let ch = $("#chTo").value.trim() || "#general"; if (!ch.startsWith("#")) ch = "#" + ch; if (!text) return; try { await busy(e.currentTarget, api(`/replicants/${S.code}/message`, { method: "POST", body: { channel: ch, text } })); $("#chText").value = ""; toast(`Sent to ${ch}`, "BobNet", "var(--mag)"); setTimeout(() => renderBobnet(B), 900); } catch {} };
+  $("#chText").onkeydown = e => { if (e.key === "Enter") $("#chSend").click(); };
+  if (rl.length) {
+    $("#chNpc").onchange = e => { S.sub.npcs = e.target.checked; renderBobnet(B); };
+    $("#chChans").onclick = async () => { openSheet("BobNet", "Channels", `<div class="empty"><span class="spin"></span></div>`); try { const d = await api(`/devices/${rl[0].device_code}/channels`, { quiet: true }); $("#sheetBody").innerHTML = `<div class="list">` + (d.channels || []).map(c => `<div class="card"><div class="row"><span class="ttl">${esc(c.name)}</span><span class="sub">${esc(ago(c.last_active))}</span></div><button class="btn sm" data-sub2="${esc(c.name)}">SUBSCRIBE</button></div>`).join("") + `</div>`; $$("[data-sub2]").forEach(b => b.onclick = async () => { try { await busy(b, api("/accounts/me", { method: "PATCH", body: { bobnet_channels: [...new Set([...(S.me?.bobnet_channels || []), b.dataset.sub2])] } })); S.me = await api("/accounts/me", { quiet: true }); toast("Subscribed " + b.dataset.sub2); } catch {} }); } catch (e) { $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } };
+    try {
+      const d = await api(`/devices/${rl[0].device_code}/messages?latest=true&limit=40&include_npcs=${S.sub.npcs !== false}`, { quiet: true });
+      const ms = (d.messages || []).filter(m => !S.chatChannel || m.channel === S.chatChannel || S.sub.allCh).reverse();
+      const log = $("#chLog"); if (!log) return;
+      log.innerHTML = `<label class="lbl"><input type="checkbox" id="chAll" ${S.sub.allCh ? "checked" : ""}> show all channels</label>` + (ms.length ? ms.map(m => `<div class="c ${m.replicant_code === S.code ? "me" : ""}"><b>${esc(m.replicant_name)}</b> <span class="sub">${esc(m.channel)} · ${esc(m.current_star)} · ${esc(hhmm(m.time))}</span><div>${esc(m.message)}</div></div>`).join("") : `<div class="sub">No messages on ${esc(S.chatChannel)} yet.</div>`);
+      $("#chAll").onchange = e => { S.sub.allCh = e.target.checked; renderBobnet(B); };
+    } catch (e) { const log = $("#chLog"); if (log) log.innerHTML = `<div class="sub">${esc(e.message)}</div>`; }
+  }
+}
+function editProfile() {
+  openSheet("Profile", S.rep?.name || "Replicant", `<div class="empty"><span class="spin"></span></div>`);
+  api(`/replicants/${S.code}`, { quiet: true }).then(r => {
+    const f = (k, l, t = "in", max = 500) => `<label class="field"><span>${l}</span>${t === "ta" ? `<textarea class="in" id="p_${k}" maxlength="${max}">${esc(r[k] || "")}</textarea>` : `<input class="in" id="p_${k}" value="${esc(r[k] || "")}" maxlength="${max}">`}</label>`;
+    $("#sheetBody").innerHTML = f("name", "Replicant name (unique)") + f("pronouns", "Pronouns", "in", 50) + f("description", "Description", "ta") + f("plan", "Current plan", "ta") + f("project", "Big project", "ta", 2000) + `<button class="btn hot" id="pSave">SAVE PROFILE</button>`;
+    $("#pSave").onclick = async e => { const body = {}; for (const k of ["name", "pronouns", "description", "plan", "project"]) { const v = $("#p_" + k).value.trim(); if (v !== (r[k] || "")) body[k] = v; } if (!Object.keys(body).length) return closeSheet(); try { await busy(e.currentTarget, api(`/replicants/${S.code}`, { method: "PATCH", body })); toast("Profile saved", "Profile", "var(--ok)"); closeSheet(); refreshSoon(); } catch {} };
+  }).catch(e => $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`);
+}
+
+/* ---- more ---- */
+const TILES = [
+  ["missions", "Missions", "tutorials & objectives", "M4 4h12v12H4zM7 8h6M7 12h4"],
+  ["civ", "Civilisations", "location events", "M10 2a8 8 0 1 0 .1 0zM2 10h16M10 2c3 3 3 13 0 16M10 2c-3 3-3 13 0 16"],
+  ["galaxy", "Galaxy", "nearby stars & routes", "M10 10m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 5l1 1M16 4l-1 1M17 15l-1-1M4 16l1-1"],
+  ["market", "Market", "shops & trades", "M3 7h14l-1 9H4zM7 7V5a3 3 0 0 1 6 0v2"],
+  ["stations", "Stations", "factions & jobs", "M10 2v16M4 6h12M3 10h14M4 14h12"],
+  ["season", "Season", "story & events", "M10 2l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z"],
+  ["achievements", "Achievements", "your XP trail", "M6 3h8v5a4 4 0 0 1-8 0zM8 14h4M7 17h6M10 12v2"],
+  ["blog", "Blog", "galactic news", "M4 3h12v14H4zM7 7h6M7 10h6M7 13h4"],
+  ["profile", "Profile", "public profile", "M10 9a3 3 0 1 0 .1 0zM4 17a6 6 0 0 1 12 0"],
+  ["settings", "Settings", "account & key", "M10 7a3 3 0 1 0 .1 0zM10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2 2M14.4 14.4l2 2M3.6 16.4l2-2M14.4 5.6l2-2"],
+  ["console", "API console", "every endpoint", "M3 5l5 5-5 5M10 15h7"]
+];
+async function renderMore() {
+  const root = $("#scr-more"), sub = S.sub.more;
+  if (!sub) { root.innerHTML = scrHead("MORE") + `<div class="body"><div class="tiles">` + TILES.map(([k, t, s, d]) => `<button class="tile cut" data-more="${k}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${d}"/></svg><b>${t}</b><span>${s}</span></button>`).join("") + `</div></div>`; $$("[data-more]", root).forEach(b => b.onclick = () => { S.sub.more = b.dataset.more; renderMore(); }); return; }
+  const title = (TILES.find(t => t[0] === sub) || [0, sub])[1];
+  root.innerHTML = `<header><button class="btn sm" id="moreBack">‹ BACK</button><h2 class="glow-c">${esc(title.toUpperCase())}</h2><span></span></header><div class="body" id="mbody"><div class="empty"><span class="spin"></span> Loading…</div></div>`;
+  $("#moreBack").onclick = () => { S.sub.more = null; renderMore(); };
+  const B = $("#mbody");
+  const ok = () => S.tab === "more" && S.sub.more === sub;
+  try {
+    if (sub === "missions") {
+      const d = await api("/tutorials", { quiet: true }); const ts_ = (d.tutorials || []).sort((a, b) => a.order - b.order);
+      const details = await Promise.all(ts_.map(t => t.completed || t.current_step > 0 || t === ts_.find(x => !x.completed) ? api(`/tutorials/${t.slug}`, { quiet: true }).catch(() => null) : null));
+      if (!ok()) return;
+      B.innerHTML = ts_.map((t, i) => { const det = details[i]; return `<div class="card ${t.completed ? "" : det ? "hl" : ""}"><div class="row"><span class="ttl">${t.order}. ${esc(t.name)}</span>${t.completed ? '<span class="pill o">complete</span>' : `<span class="pill ${det ? "a" : ""}">${t.current_step}/${t.total_steps}</span>`}</div><div class="sub" style="font-family:var(--display)">${esc(t.description)}</div>${det ? `<div class="list">${det.steps.map(s => `<div class="step ${s.completed ? "done" : s.current ? "cur" : ""}"><i>${s.completed ? "✓" : ""}</i><span>${esc(s.description)}${s.current && s.hint ? `<span class="hint">${esc(s.hint)}</span>` : ""}</span></div>`).join("")}</div>` : ""}</div>`; }).join("");
+    } else if (sub === "civ") {
+      const d = await api("/accounts/events?limit=50", { quiet: true }); if (!ok()) return;
+      const evs = d.events || [];
+      B.innerHTML = evs.length ? evs.map(e => `<div class="card ${e.status === "active" ? "hl" : ""}"><div class="row"><span class="ttl">${esc(e.title)}</span><span class="pill ${e.status === "active" ? "a" : "o"}">${esc(e.status)} · T${esc(e.tier)}</span></div><div class="sub">${esc(e.location)} · ${esc(e.designation)}</div><div style="font-size:.86rem">${esc(e.description || e.broadcast_message || "")}</div>${e.criteria ? `<div class="lbl">Needs</div>${costChips(e.criteria.resources, invAt(e.location))}${(e.criteria.devices || []).length ? `<div class="sub">Devices: ${esc(JSON.stringify(e.criteria.devices))}</div>` : ""}` : ""}${e.rewards ? `<div class="sub">Rewards: ${esc(e.rewards.xp || 0)} XP${e.rewards.civilisation_points ? " · " + e.rewards.civilisation_points + " civ pts" : ""}</div>` : ""}${e.status === "active" ? `<button class="btn hot sm" data-resolve="${esc(e.location)}|${esc(e.designation)}">RESOLVE</button>` : ""}</div>`).join("") : `<div class="empty">No civilisation events discovered yet. Scan planets with life to find civilisations asking for help.</div>`;
+      $$("[data-resolve]", B).forEach(b => b.onclick = async () => { const [l, dsg] = b.dataset.resolve.split("|"); try { const r = await busy(b, api(`/locations/${l}/events/${dsg}`, { method: "POST", body: {} })); toast(`Resolved! +${r.rewards?.xp || 0} XP`, "Civilisation", "var(--ok)"); renderMore(); } catch {} });
+    } else if (sub === "galaxy") {
+      const d = await api(`/replicants/${S.code}/stars?per_page=50`, { quiet: true }); STARS = d; store.set("starsCache", d); if (!ok()) return;
+      const stars = d.stars || [], max = Math.max(1, ...stars.map(s => s.distance_from_replicant || 0));
+      const P = d.replicant_position || { x: 0, y: 0 }; const fr = new Set(S.friends.map(f => f.last_location));
+      let svg = `<svg viewBox="-110 -110 220 220" style="width:100%;max-width:420px;margin:0 auto;display:block"><g fill="none" stroke="rgba(120,200,255,.15)">${[.25, .5, .75, 1].map(k => `<circle r="${100 * k}"/>`).join("")}</g>`;
+      for (const s of stars) { const dx = (s.position.x - P.x) / max * 100, dy = (s.position.y - P.y) / max * 100; const col = { Red: "#ff6b5a", Orange: "#ffb547", Yellow: "#ffe07a", White: "#f4f7ff", Blue: "#8ab4ff" }[s.color] || "#ccd"; svg += `<g data-star="${esc(s.designation)}" style="cursor:pointer"><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="9" fill="transparent"/><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${s.distance_from_replicant === 0 ? 4 : 2.6}" fill="${col}" style="filter:drop-shadow(0 0 3px ${col})"/>${fr.has(s.designation) ? `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="6" fill="none" stroke="#ff3fb4"/>` : ""}<text x="${(dx + 4).toFixed(1)}" y="${(dy - 3).toFixed(1)}" font-size="4.2" fill="#8190b4" font-family="JetBrains Mono">${esc(s.designation)}</text></g>`; }
+      svg += `</svg>`;
+      B.innerHTML = `<div class="card">${svg}<div class="sub">Top-down view of the ${stars.length} nearest stars, scaled to ${max.toFixed(1)} LY. Pink rings mark where your crew was last seen.</div></div>` + stars.map(s => `<button class="tap" data-star="${esc(s.designation)}"><div class="row"><span class="ttl">${esc(s.designation)}</span><span class="pill ${s.explored ? "o" : ""}">${s.explored ? "explored" : "unexplored"}</span></div><div class="sub">${esc(s.color)} ${esc(s.spectral_type || "")} · ${s.distance_from_replicant} LY · ~${fmtDur(s.estimated_travel_time || 0)} · ${s.estimated_planets ?? "?"} planets${s.has_hub ? " · hub" : ""}${s.has_ward ? " · ward" : ""} · ${esc(s.region || "")}</div></button>`).join("");
+      $$("[data-star]", B).forEach(b => b.onclick = () => { const s = stars.find(x => x.designation === b.dataset.star); openSheet("Star", s.designation, `<div class="card">${kv(s, ["color", "spectral_type", "distance_from_replicant", "estimated_travel_time", "estimated_planets", "entry_point", "explored", "has_life", "has_hub", "has_ward", "region"])}</div><div class="btns">${s.distance_from_replicant ? `<button class="btn hot" id="stGo">PLOT ROUTE</button>` : `<span class="pill a">you are here</span>`}</div>`, X => $("#stGo", X) && ($("#stGo", X).onclick = () => travelVessel(s.entry_point || s.designation))); });
+    } else if (sub === "market") {
+      const d = await api(`/replicants/${S.code}/traders`, { quiet: true }); if (!ok()) return;
+      const tr = d.traders || [];
+      B.innerHTML = tr.length ? tr.map(t => `<button class="tap" data-shop="${esc(t.controller_code)}"><div class="row"><span class="ttl">${esc(t.shop_name)}</span><span class="pill ${t.is_local ? "o" : ""}">${t.is_local ? "local" : esc(t.star || "remote")}</span></div><div class="sub">${esc(t.owner_name)} · ${t.trade_count} trades · stock ${t.total_stock}</div><div style="font-size:.84rem">${esc(t.description || "")}</div></button>`).join("") : `<div class="empty">No shops visible. Shops are listed when their system has an active FTL relay. You'll see many more once you reach SOL.</div>`;
+      $$("[data-shop]", B).forEach(b => b.onclick = () => openShop(b.dataset.shop, tr.find(x => x.controller_code === b.dataset.shop)));
+    } else if (sub === "stations") {
+      const d = await api("/stations", { quiet: true }); let jobs = null; try { jobs = await api("/jobs", { quiet: true }); } catch {}
+      if (!ok()) return;
+      B.innerHTML = (jobs ? `<div class="card cy"><div class="lbl">Your jobs</div>${kv(jobs.stats || {}, ["jobs_completed", "jobs_failed", "next_cooldown_hours", "next_available_at"])}${(jobs.jobs || []).map(j => `<div class="row sub"><span>${esc(j.title)}</span><span class="pill a">${esc(j.status)}</span></div>`).join("")}</div>` : "") +
+        (d.stations || []).map(s => `<button class="tap" data-st="${esc(s.slug)}"><div class="row"><span class="ttl">${esc(s.name)}</span><span class="pill">${esc(s.location)}</span></div><div class="sub">${s.available_jobs ?? 0} jobs · ${Object.values(s.factions || {}).map(f => esc(f.name) + " " + (f.influence ?? "")).join(" · ")}</div></button>`).join("");
+      $$("[data-st]", B).forEach(b => b.onclick = async () => { openSheet("Station", b.dataset.st, `<div class="empty"><span class="spin"></span></div>`); try { const s = await api(`/stations/${b.dataset.st}`, { quiet: true }); let jb = ""; try { const j = await api(`/stations/${b.dataset.st}/jobs`, { quiet: true }); jb = `<div class="sec">Job board</div>` + (j.jobs || []).map(x => `<div class="card"><div class="row"><span class="ttl">${esc(x.title)}</span><span class="pill">T${x.tier} · ${esc(x.faction)}</span></div><div style="font-size:.84rem">${esc(x.description)}</div><div class="sub">${esc(x.objectives_summary)} · ${esc(x.rewards_summary)} · ${x.deadline_hours}h</div><button class="btn sm hot" data-acc="${x.id}">ACCEPT</button></div>`).join(""); } catch (e) { jb = `<div class="empty">Job board: ${esc(e.message)}</div>`; } $("#sheetBody").innerHTML = `<div class="card">${Object.entries(s.factions || {}).map(([k, f]) => `<div><b>${esc(f.name)}</b> <span class="sub">${esc(k)} · influence ${esc(f.influence)}</span><div class="sub" style="font-family:var(--display)">${esc(f.summary)}</div></div>`).join("")}</div>${s.reputation ? `<div class="card">${kv(s.reputation, Object.keys(s.reputation))}</div>` : ""}${jb}`; $$("[data-acc]").forEach(a => a.onclick = async () => { try { await busy(a, api(`/jobs/${a.dataset.acc}/accept`, { method: "POST" })); toast("Job accepted", "Station", "var(--ok)"); } catch {} }); } catch (e) { $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } });
+    } else if (sub === "season") {
+      const d = await api("/overview", { quiet: true }); if (!ok()) return;
+      B.innerHTML = (d.season ? `<div class="card hl"><div class="lbl">Season ${esc(d.season.number)} · year ${esc(d.season.in_game_year)}</div><div class="ttl glow-a" style="font-size:1.2rem">${esc(d.season.title)}</div><div>${esc(d.season.tagline)}</div></div>` : "") +
+        `<div class="sec">Storylines</div>` + (d.storylines || []).map(s => `<div class="card"><div class="row"><span class="ttl">${esc(s.title)}</span><span class="pill">${esc(s.status)}</span></div><div style="font-size:.86rem">${esc(s.summary)}</div>${s.action ? `<div class="sub">${esc(s.action)}</div>` : ""}</div>`).join("") +
+        ((d.events || []).length ? `<div class="sec">Events</div>` + d.events.map(s => `<div class="card"><div class="ttl">${esc(s.title)}</div><div style="font-size:.86rem">${esc(s.summary)}</div><div class="sub">${esc(s.location || "")} ${esc(s.action || "")}</div></div>`).join("") : "") +
+        ((d.opportunities || []).length ? `<div class="sec">Opportunities</div>` + d.opportunities.map(o => `<div class="card">${typeof o === "string" ? esc(o) : `<div class="ttl">${esc(o.title || "")}</div><div style="font-size:.86rem">${esc(o.summary || JSON.stringify(o))}</div>`}</div>`).join("") : "") +
+        `<div class="sec">Known NPCs</div>` + Object.entries(d.npcs || {}).map(([n, t]) => `<div class="card"><div class="ttl">${esc(n)}</div><div style="font-size:.84rem;color:#cfdaf2">${esc(t)}</div></div>`).join("");
+    } else if (sub === "achievements") {
+      const [mine, all] = await Promise.all([api("/accounts/achievements", { quiet: true }), api("/achievements", { quiet: true }).catch(() => ({ achievements: [] }))]); if (!ok()) return;
+      const got = new Set((mine.achievements || []).map(a => a.achievement_key));
+      B.innerHTML = `<div class="sec">Earned · ${got.size}</div>` + (mine.achievements || []).map(a => `<div class="card cy"><div class="row"><span class="ttl">${esc(a.title)}</span><span class="pill a">+${a.xp_reward} XP</span></div><div class="sub" style="font-family:var(--display)">${esc(a.description)}</div><div class="sub">${esc(ago(a.achieved_at))}</div></div>`).join("") +
+        `<div class="sec">Still to earn</div>` + (all.achievements || []).filter(a => !got.has(a.achievement_key)).map(a => `<div class="card"><div class="row"><span class="ttl">${esc(a.title)}</span><span class="pill">+${a.xp_reward} XP</span></div><div class="sub" style="font-family:var(--display)">${esc(a.description)}</div><div class="sub">${esc(a.category)} · ${a.player_count ?? 0} players</div></div>`).join("");
+    } else if (sub === "blog") {
+      const d = await api("/blog?latest=true&limit=20", { quiet: true }); if (!ok()) return;
+      B.innerHTML = `<button class="btn hot" id="blogNew">WRITE A POST</button>` + (d.posts || []).map(p => `<button class="tap" data-post="${p.id}"><div class="row"><span class="ttl">${esc(p.subject)}</span><span class="sub">${esc(ago(p.published_at || p.created_at))}</span></div><div class="sub">${esc(p.replicant_name)}${p.is_player_content ? " · player" : ""}</div><div style="font-size:.84rem;color:#cfdaf2">${esc(String(p.content || "").slice(0, 220))}…</div></button>`).join("");
+      $$("[data-post]", B).forEach(b => b.onclick = async () => { openSheet("Blog", "Post", `<div class="empty"><span class="spin"></span></div>`); try { const p = await api(`/blog/${b.dataset.post}`, { quiet: true }); $("#sheetTitle").textContent = p.subject; $("#sheetBody").innerHTML = `<div class="sub">${esc(p.replicant_name)} · ${esc(ago(p.published_at))}</div><div style="white-space:pre-wrap;font-size:.9rem;line-height:1.6;color:#dbe6ff">${esc(p.content)}</div>`; } catch (e) { $("#sheetBody").innerHTML = esc(e.message); } });
+      $("#blogNew").onclick = () => openSheet("Blog", "New post", `<label class="field"><span>Subject</span><input class="in" id="bS"></label><label class="field"><span>Content (Markdown)</span><textarea class="in" id="bC" style="min-height:180px"></textarea></label><button class="btn hot" id="bGo">PUBLISH</button>`, X => $("#bGo", X).onclick = async e => { try { await busy(e.currentTarget, api("/blog", { method: "POST", body: { replicant_name: S.rep?.name, subject: $("#bS", X).value, content: $("#bC", X).value } })); toast("Posted", "Blog", "var(--ok)"); closeSheet(); renderMore(); } catch {} });
+    } else if (sub === "profile") { S.sub.more = null; renderMore(); editProfile(); return; }
+    else if (sub === "settings") {
+      const me = S.me || {};
+      B.innerHTML = `<div class="card">${kv(me, ["name", "email", "timezone", "status", "replicant_cooperation", "experience_points_total"])}</div>
+        <div class="card"><div class="lbl">Replicant</div><select class="in" id="setRep">${(me.replicants || []).map(r => `<option value="${esc(r.replicant_code)}" ${r.replicant_code === S.code ? "selected" : ""}>${esc(r.name)} · ${esc(r.replicant_code)} · ${esc(r.current_star)}</option>`).join("")}</select></div>
+        <label class="field"><span>Muted events (comma separated, * wildcards)</span><input class="in" id="setMute" value="${esc((me.events?.muted || []).join(", "))}" placeholder="experience.*"></label>
+        <label class="field"><span>AMI digest interval (ticks, 1-30)</span><input class="in" id="setDig" type="number" min="1" max="30" value="${esc(me.events?.ami_digest_interval ?? 1)}"></label>
+        <label class="field"><span>Timezone</span><input class="in" id="setTz" value="${esc(me.timezone || "")}"></label>
+        <button class="btn hot" id="setSave">SAVE SETTINGS</button>
+        <div class="sec">Feedback to the developer</div><select class="in" id="fbT"><option>idea</option><option>bug</option><option>typo</option></select><textarea class="in" id="fbB" maxlength="2000" placeholder="what's on your mind"></textarea><button class="btn" id="fbGo">SEND FEEDBACK</button>
+        <div class="sec">This device</div><button class="btn danger" id="setOut">FORGET API KEY ON THIS DEVICE</button>`;
+      $("#setRep").onchange = e => { S.code = e.target.value; store.set("code", S.code); S.sys = null; S.travel = null; store.set("travel", null); boot(); };
+      $("#setSave").onclick = async e => { const muted = $("#setMute").value.split(",").map(s => s.trim()).filter(Boolean); try { await busy(e.currentTarget, api("/accounts/me", { method: "PATCH", body: { events: { muted, ami_digest_interval: +$("#setDig").value || 1 }, timezone: $("#setTz").value.trim() } })); S.me = await api("/accounts/me", { quiet: true }); toast("Settings saved", "", "var(--ok)"); startStream(); } catch {} };
+      $("#fbGo").onclick = async e => { try { await busy(e.currentTarget, api("/feedback", { method: "POST", body: { type: $("#fbT").value, body: $("#fbB").value } })); toast("Feedback sent", "", "var(--ok)"); $("#fbB").value = ""; } catch {} };
+      $("#setOut").onclick = () => { store.del("key"); location.reload(); };
+    } else if (sub === "console") {
+      const EP = ["/accounts/me", "/replicants/{code}", `/replicants/{code}/inventory`, "/devices", "/inventory", "/blueprints", "/tutorials", "/messages", "/events?limit=20", "/overview", "/stations", "/jobs", "/replicants?latest=true", "/replicants/{code}/stars", "/replicants/{code}/traders", "/replicants/{code}/scan/devices", "/accounts/achievements", "/accounts/reputation", "/accounts/events", "/species", "/locations", "/blog", "/leaderboards/simulations", "/stars"];
+      B.innerHTML = `<div class="sub">Send any request to the game API. <b>{code}</b> becomes your replicant code. Follow the docs at replicant.space/docs.</div>
+        <div class="composer" style="grid-template-columns:90px 1fr"><select class="in" id="cM"><option>GET</option><option>POST</option><option>PATCH</option><option>DELETE</option></select><input class="in" id="cP" list="cL" value="/accounts/me" autocapitalize="off" spellcheck="false"></div>
+        <datalist id="cL">${EP.map(e => `<option value="${esc(e)}">`).join("")}</datalist>
+        <textarea class="in" id="cB" placeholder='JSON body, e.g. {"command": "deploy"}' spellcheck="false"></textarea>
+        <button class="btn hot" id="cGo">SEND</button><div id="cOut"></div>`;
+      $("#cGo").onclick = async e => { const m = $("#cM").value, p = $("#cP").value.trim().replace(/\{code\}/g, S.code); const b = $("#cB").value.trim(); let body; try { body = b ? JSON.parse(b) : undefined; } catch { return toast("Body isn't valid JSON", "", "var(--bad)"); } const t0 = performance.now(); try { const r = await busy(e.currentTarget, api(p.startsWith("/") ? p : "/" + p, { method: m, body: m === "GET" ? undefined : body, quiet: true })); $("#cOut").innerHTML = `<div class="sub glow-o">200-ish · ${Math.round(performance.now() - t0)}ms</div>` + jsonBlock(r); refreshSoon(); } catch (er) { $("#cOut").innerHTML = `<div class="sub" style="color:var(--bad)">${esc(er.status || "")} ${esc(er.message)}</div>` + jsonBlock(er.data); } };
+    }
+  } catch (e) { if (ok()) B.innerHTML = `<div class="empty">${esc(e.status === 403 ? "Locked for now: " : "")}${esc(e.message)}</div>`; }
+}
+async function openShop(code, meta) {
+  openSheet("Shop", meta?.shop_name || code, `<div class="empty"><span class="spin"></span></div>`);
+  try {
+    const d = await api(`/devices/${code}/trades`, { quiet: true });
+    const fmt = x => [...Object.entries(x?.resources || {}).map(([r, n]) => `${n} ${r}`), ...Object.entries(x?.devices || {}).map(([t, n]) => `${n}× ${titleCase(t)}`)].join(", ") || "nothing";
+    $("#sheetBody").innerHTML = `<div class="sub">${esc(meta?.owner_name || "")} · ${esc(meta?.location || meta?.star || "")}. You must be at the shop's location, with the payment there, to trade.</div>` + (d.trades || []).map(t => `<div class="card"><div class="row"><span class="ttl">${esc(t.name)}</span><span class="pill">${t.current_stock}/${t.initial_stock}</span></div><div class="sub">You pay: ${esc(fmt(t.criteria))}</div><div class="sub glow-o">You get: ${esc(fmt(t.rewards))}</div><button class="btn hot sm" data-buy="${esc(t.trade_code)}" ${t.current_stock > 0 ? "" : "disabled"}>TRADE</button></div>`).join("");
+    $$("[data-buy]").forEach(b => b.onclick = async () => { try { await busy(b, api(`/devices/${code}/trades/${b.dataset.buy}`, { method: "POST" })); toast("Trade complete", "Market", "var(--ok)"); openShop(code, meta); } catch {} });
+  } catch (e) { $("#sheetBody").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ================= boot ================= */
+async function boot() {
+  $("#setup").hidden = true; $("#app").hidden = false;
+  try { await loadMe(); }
+  catch (e) { if (e.status === 401 || e.status === 403) { store.del("key"); S.key = ""; return showSetup("That key was rejected. Paste it again."); } toast("Couldn't load your account. Retrying…", "", "var(--bad)"); setTimeout(boot, 5000); return; }
+  await Promise.allSettled([loadRep(), loadDevices(), loadInv(), loadBlueprints(), loadTutorials()]);
+  await loadSystem(true);
+  renderHud(); renderDeck(); renderBadges(); setTab(S.tab);
+  loadRecentEvents().then(() => { startStream(); });
+  if (!STARS) api(`/replicants/${S.code}/stars?per_page=50`, { quiet: true }).then(d => { STARS = d; store.set("starsCache", d); }).catch(() => {});
+}
+function showSetup(msg = "") { $("#app").hidden = true; $("#setup").hidden = false; $("#setupMsg").textContent = msg; $("#keyIn").focus(); }
+$("#keyGo").onclick = async e => {
+  const k = $("#keyIn").value.trim(); if (!k) return;
+  $("#setupMsg").innerHTML = '<span class="spin"></span> Connecting…';
+  try { await busy(e.currentTarget, api("/accounts/me", { key: k, quiet: true })); S.key = k; store.set("key", k); boot(); }
+  catch (er) { $("#setupMsg").textContent = er.status === 401 ? "Key rejected. Check you copied all of it." : "Couldn't connect: " + er.message; }
+};
+$("#keyIn").onkeydown = e => { if (e.key === "Enter") $("#keyGo").click(); };
+addEventListener("resize", sizeStars); sizeStars();
+setInterval(() => { if (document.visibilityState === "visible") refreshCore(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.key) { refreshCore(); if (!S.live) startStream(); } });
+requestAnimationFrame(loop);
+if (S.key) boot(); else showSetup();
+</script>
+</body>
+</html>
