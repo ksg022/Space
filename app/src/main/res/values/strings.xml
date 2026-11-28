@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Replicant Holo Deck</string>
+    <string name="setup_kicker">REPLICANT SPACE · CLIENT</string>
+    <string name="setup_title">HOLO DECK</string>
+    <string name="setup_description">Paste the API key from your verification email. It is stored only on this device and sent only to api.replicant.space.</string>
+    <string name="setup_key_label">API KEY</string>
+    <string name="setup_key_placeholder">paste key</string>
+    <string name="setup_connect">CONNECT</string>
+    <string name="setup_connecting">Connecting…</string>
+    <string name="nav_map">MAP</string>
+    <string name="nav_fleet">FLEET</string>
+    <string name="nav_forge">FORGE</string>
+    <string name="nav_comms">COMMS</string>
+    <string name="nav_more">MORE</string>
+    <string name="cd_center_vessel">Center map on my vessel</string>
+    <string name="cd_inbox">Open inbox</string>
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
+    <string name="cd_close_sheet">Close sheet</string>
+    <string name="cd_toggle_deck">Toggle deck details</string>
+    <string name="cd_toggle_password">Toggle API key visibility</string>
+    <string name="action_refresh">REFRESH</string>
+    <string name="action_print">PRINT</string>
+    <string name="action_queue">QUEUE</string>
+    <string name="action_back">BACK</string>
+    <string name="action_engage">ENGAGE</string>
+    <string name="action_save">SAVE</string>
+    <string name="action_send">SEND</string>
+    <string name="action_search">SEARCH</string>
+    <string name="action_scan_system">SCAN SYSTEM</string>
+    <string name="empty_no_system">No system data yet. Scan your system from the Map panel.</string>
+    <string name="empty_no_devices">No devices.</string>
+    <string name="empty_no_deployed_here">No deployed devices here.</string>
+</resources>

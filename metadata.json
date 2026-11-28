@@ -1,0 +1,8 @@
+{
+  "name": "Replicant Holo Deck",
+  "description": "Mobile Holo Deck client for Replicant Space with an animated orbital system map, fleet management, forge blueprints, live comms, and galaxy navigation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
