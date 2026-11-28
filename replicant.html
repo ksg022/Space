@@ -103,7 +103,16 @@ canvas#stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index:
 .obj { margin: 10px 12px 0; padding: 10px 12px; display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; text-align: left; width: calc(100% - 24px); }
 .obj .t { font-size: .9rem; font-weight: 600; line-height: 1.25; }
 .obj .h { font: .66rem var(--mono); color: var(--mute); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.travelbar { margin: 8px 12px 0; padding: 8px 12px; display: grid; gap: 6px; }
+.travelbar { margin: 8px 12px 0; padding: 8px 12px; display: grid; gap: 7px; text-align: left; width: calc(100% - 24px); }
+.tmr { display: grid; gap: 3px; }
+.tmr .row span:first-child { font: .72rem var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tmr .cd { font: 600 .76rem var(--mono); }
+.eta { font: .68rem var(--mono); color: var(--mute); line-height: 1.5; }
+.eta b { color: var(--ink); font-weight: 600; }
+.tl { display: grid; gap: 0; border-left: 2px solid var(--line-2); margin-left: 6px; }
+.tl > div { position: relative; padding: 4px 0 8px 14px; }
+.tl > div::before { content: ""; position: absolute; left: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--deep); border: 2px solid var(--cyan); }
+.tl > div.now::before { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 8px var(--amber); }
 .spacer { flex: 1; pointer-events: none !important; }
 .mapctl { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 6px; z-index: 3; }
 .deckpanel { margin: 0 8px; padding: 10px 12px 12px; display: grid; gap: 10px; }
@@ -237,7 +246,7 @@ pre.json { margin: 0; padding: 10px; background: rgba(4,6,13,.8); border: 1px so
       </div>
     </div>
     <button class="obj glass cut" id="objCard" hidden></button>
-    <div class="travelbar glass cut" id="travelBar" hidden></div>
+    <button class="travelbar glass cut" id="travelBar" hidden></button>
     <div class="spacer"></div>
     <div class="deckpanel glass" id="deck"></div>
     <nav class="dock" id="dock">
@@ -311,7 +320,7 @@ const S = {
   travel: store.get("travel", null), friends: store.get("friends", []),
   forgeTarget: store.get("forgeTarget", "mining_drone"),
   lastEventId: store.get("lastEventId", null), live: false, newComms: 0,
-  tab: "map", sub: {}, chatChannel: store.get("chatChannel", "#general"), deckOpen: store.get("deckOpen", true)
+  tab: "map", sub: {}, timers: {}, mining: {}, chatChannel: store.get("chatChannel", "#general"), deckOpen: store.get("deckOpen", true)
 };
 
 /* ================= API client ================= */
@@ -514,7 +523,8 @@ function frameMap() {
     const vp = vesselPos(); if (M.you) { if (vp) { M.you.removeAttribute("display"); M.you.setAttribute("transform", `translate(${vp[0].toFixed(2)} ${vp[1].toFixed(2)})`); } else M.you.setAttribute("display", "none"); }
   }
 }
-function loop() { drawStars(); frameMap(); tickTravel(); requestAnimationFrame(loop); }
+function loop() { drawStars(); frameMap(); requestAnimationFrame(loop); }
+setInterval(tickTravel, 1000);
 // pan & zoom
 function setVB() { if (M.svg) M.svg.setAttribute("viewBox", `${M.vb.x} ${M.vb.y} ${M.vb.w} ${M.vb.h}`); }
 function zoom(f, cx, cy) { const vb = M.vb; const nw = Math.min(900, Math.max(60, vb.w * f)); const k = nw / vb.w; cx ??= vb.x + vb.w / 2; cy ??= vb.y + vb.h / 2; vb.x = cx - (cx - vb.x) * k; vb.y = cy - (cy - vb.y) * k; vb.w = nw; vb.h = nw; setVB(); }
@@ -565,6 +575,7 @@ async function loadBlueprints() { try { S.blueprints = (await api("/blueprints",
 async function refreshCore() {
   if (!S.key || !S.code) return;
   await Promise.allSettled([loadRep(), loadDevices(), loadInv()]);
+  await loadMining();
   try { S.me = await api("/accounts/me", { quiet: true }); } catch {}
   await loadSystem(false);
   renderMarkersMaybe(); renderHud(); renderDeck(); softRender();
@@ -616,6 +627,7 @@ function onEvent(e, live = true) {
   if (!e || !e.event) return;
   if (S.events.some(x => x.id === e.id)) return;
   S.events.push(e); if (S.events.length > 400) S.events.shift();
+  trackTimer(e);
   if (!live) return;
   const cat = e.category || e.event.split(".")[0];
   if (TOASTY.test(e.event)) toast(describe(e), titleCase(cat), EVC[cat] || "var(--cyan)");
@@ -661,10 +673,96 @@ async function loadRecentEvents() {
   try {
     const after = new Date(Date.now() - 36 * 3600e3).toISOString();
     const d = await api(`/events?limit=100&after=${encodeURIComponent(after)}`, { quiet: true });
-    for (const e of d.events || []) onEvent(e, false);
+    const list = (d.events || []).slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    for (const e of list) onEvent(e, false);
     S.events.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    renderHud(); renderDeck();
     const last = S.events[S.events.length - 1]; if (last && !S.lastEventId) { S.lastEventId = last.id; store.set("lastEventId", last.id); }
   } catch {}
+}
+
+/* ================= timers & rates ================= */
+function trackTimer(e) {
+  const p = e.payload || {}, d = e.device_code, nm = `${titleCase(e.device_type || "device")} ${d || ""}`.trim();
+  const T = S.timers, set = (k, end, label, kind) => { if (end) T[k] = { end, start: e.created_at, label, kind, device: d }; };
+  switch (e.event) {
+    case "print.started": set("print:" + d, p.completes_at, `Printing ${titleCase(p.device_type)}`, "print"); T["print:" + d] && (T["print:" + d].type = p.device_type); break;
+    case "print.completed": case "print.cancelled": delete T["print:" + d]; break;
+    case "travel.departed": set("travel:" + d, p.arrives_at, `${nm} → ${p.destination}`, "travel"); break;
+    case "travel.arrived": case "travel.cancelled": delete T["travel:" + d]; break;
+    case "scan.started": set("scan:" + d, p.completes_at, `Scan ${p.scan_target}`, "scan"); break;
+    case "scan.completed": delete T["scan:" + d]; break;
+    case "search.started": set("search:" + d, p.completes_at, `Search ${p.search_target}`, "scan"); break;
+    case "search.completed": case "search.failed": delete T["search:" + d]; break;
+    case "device.compacting": set("mod:" + d, p.completes_at, `${nm} compacting`, "build"); break;
+    case "device.unfurling": set("mod:" + d, p.completes_at, `${nm} unfurling`, "build"); break;
+    case "device.compacted": case "device.unfurled": delete T["mod:" + d]; break;
+    case "triangulation.started": set("tri:" + p.signature, p.completes_at, `Triangulating ${p.signature}`, "scan"); break;
+    case "triangulation.complete": case "triangulation.failed": delete T["tri:" + p.signature]; break;
+    case "teleport.started": set("tp:" + e.replicant_code, p.completes_at, `Teleport → ${p.destination_star}`, "travel"); break;
+    case "teleport.completed": case "teleport.failed": delete T["tp:" + e.replicant_code]; break;
+    case "system.object_detected": set("impact:" + p.object_designation, p.impact_eta, `Impact ${p.object_designation} → ${p.impact_target}`, "danger"); break;
+    case "system.object_diverted": case "system.object_impacted": case "system.object_off_target": delete T["impact:" + p.object_designation]; break;
+  }
+}
+const KCOL = { print: "var(--ok)", travel: "var(--amber)", scan: "var(--cyan)", build: "#8ea2ff", danger: "var(--bad)", cool: "var(--mag)" };
+function activeTimers() {
+  const now = Date.now(), out = [];
+  for (const [k, v] of Object.entries(S.timers)) { const end = ts(v.end); if (!end || end < now - 90000) { delete S.timers[k]; continue; } out.push({ key: k, ...v, endT: +end, startT: +(ts(v.start) || now) }); }
+  const vc = S.rep?.hosted_device_code, tr = activeTravel();
+  if (tr && !S.timers["travel:" + vc]) out.push({ key: "travel:" + vc, label: `Vessel → ${tr.destination}`, kind: "travel", endT: +ts(tr.arrives_at), startT: +(ts(tr.departed_at) || now) });
+  return out.sort((a, b) => a.endT - b.endT);
+}
+function cdAttrs(endT, startT) { return `data-cd="${endT}"${startT ? ` data-cs="${startT}"` : ""}`; }
+function cdText(endT) { const s = (endT - Date.now()) / 1000; return s > 0 ? fmtDur(s) : "done"; }
+function clock(ms) { const d = new Date(ms), sameDay = d.toDateString() === new Date().toDateString(); return (sameDay ? "" : d.toLocaleDateString([], { weekday: "short" }) + " ") + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+setInterval(() => {
+  for (const e of $$("[data-cd]")) { const end = +e.dataset.cd; if (e.dataset.cs) { const st = +e.dataset.cs; e.style.width = Math.min(100, Math.max(0, (Date.now() - st) / Math.max(1, end - st) * 100)).toFixed(1) + "%"; } else e.textContent = cdText(end); }
+}, 1000);
+async function loadMining() {
+  const ds = S.devices.filter(d => /mining/.test(d.status || "") || d.device_code === S.rep?.hosted_device_code && /mining/.test(S.rep?.status || ""));
+  const next = {};
+  await Promise.allSettled(ds.map(async d => { const x = await api(`/devices/${d.device_code}`, { quiet: true }); if (x.mining) next[d.device_code] = x.mining; }));
+  S.mining = next;
+  for (const d of S.devices) if (S.mining[d.device_code]) d.mining = S.mining[d.device_code];
+}
+function miningRates(loc) {
+  const r = {};
+  for (const d of S.devices) {
+    const m = S.mining[d.device_code]; if (!m || !m.started_at || (loc && d.location !== loc)) continue;
+    const el = (Date.now() - ts(m.started_at)) / 1000; if (el < (m.cycle_time_seconds || 60) || !m.quantity_mined) continue;
+    r[m.resource_type] = (r[m.resource_type] || 0) + m.quantity_mined / el;
+  }
+  return r; // units per second
+}
+function affordEta(b, loc) {
+  const inv = invAt(loc), rates = miningRates(loc); let secs = 0; const missing = [];
+  for (const [r, n] of Object.entries(b?.resources || {})) { const def = n - (inv[r] || 0); if (def <= 0) continue; const rt = rates[r] || 0; if (!rt) missing.push(r); else secs = Math.max(secs, def / rt); }
+  return { secs, missing, ready: !missing.length && secs === 0 };
+}
+function printerFreeAt(dev) { const tl = queueTimeline(dev); return tl.length ? tl[tl.length - 1].end : Date.now(); }
+function queueTimeline(dev) {
+  if (!dev) return [];
+  const cur = S.timers["print:" + dev.device_code]; let t = Date.now(); const out = [];
+  if (cur && ts(cur.end) > Date.now() - 90000) { t = +ts(cur.end); out.push({ label: cur.label, end: t, start: +(ts(cur.start) || Date.now()), now: true }); }
+  let q = (dev.print_queue || []).slice();
+  if (cur && q.length && (q[0].device_type || q[0].type) === cur.type && !q[0].completes_at) q = q.slice(1);
+  for (const it of q) {
+    const type = it.device_type || it.type, n = it.quantity || 1;
+    const start = t; t = it.completes_at ? +ts(it.completes_at) : t + (it.print_time || bp(type)?.print_time || 0) * 1000 * n;
+    out.push({ label: titleCase(type) + (n > 1 ? " ×" + n : ""), end: t, start });
+  }
+  return out;
+}
+function etaLine(b, loc) {
+  if (!b) return "";
+  const a = affordEta(b, loc), v = vessel(), free = printerFreeAt(v);
+  const startAt = Math.max(Date.now() + a.secs * 1000, free), readyAt = startAt + b.print_time * 1000;
+  let h = `⏱ Print <b>${fmtDur(b.print_time)}</b>`;
+  if (a.missing.length) return h + ` · <span style="color:var(--bad)">nothing is mining ${esc(a.missing.join(", "))}</span>`;
+  h += a.ready ? ` · <span class="glow-o">affordable now</span>` : ` · afford in <b>~${fmtDur(a.secs)}</b>`;
+  if (free > Date.now() + 1000) h += ` · printer busy until <b>${clock(free)}</b>`;
+  return h + ` · ready ~<b>${clock(readyAt)}</b>`;
 }
 
 /* ================= HUD & deck ================= */
@@ -691,16 +789,16 @@ function renderHud() {
   } else if (S.tutorials.length && S.tutorials.every(x => x.completed)) { ob.hidden = false; ob.innerHTML = `<span class="glow-o" style="font-size:1.4rem">✓</span><div><div class="lbl">Tutorials</div><div class="t">Released into the galaxy</div></div><span class="lbl">›</span>`; }
   else ob.hidden = true;
 }
+let _tk = "";
 function tickTravel() {
-  const tr = activeTravel(), bar = $("#travelBar");
-  if (!tr) { if (!bar.hidden) { bar.hidden = true; renderHud(); } return; }
-  const t0 = ts(tr.departed_at), t1 = ts(tr.arrives_at); const f = t0 && t1 ? Math.min(1, (Date.now() - t0) / (t1 - t0)) : 0;
-  const left = t1 ? (t1 - Date.now()) / 1000 : 0;
-  if (bar.hidden) bar.hidden = false;
-  if (!bar._b) bar.innerHTML = `<div class="row"><span class="lbl">In transit</span><span class="mono glow-a" data-t></span></div><div class="mono" style="font-size:.74rem" data-r></div><div class="bar"><i class="flow" data-f style="background:linear-gradient(90deg,var(--amber),#fff,var(--amber))"></i></div>`, bar._b = 1;
-  bar.querySelector("[data-t]").textContent = left > 0 ? fmtDur(left) : "arriving";
-  bar.querySelector("[data-r]").textContent = `${tr.origin || "?"} → ${tr.destination}`;
-  bar.querySelector("[data-f]").style.width = (f * 100).toFixed(1) + "%";
+  const bar = $("#travelBar"), list = activeTimers().filter(t => t.endT > Date.now() - 5000).slice(0, 3);
+  if (!list.length) { if (!bar.hidden) { bar.hidden = true; renderHud(); } _tk = ""; return; }
+  bar.hidden = false;
+  const key = list.map(t => t.key + t.endT).join("|");
+  if (key !== _tk) {
+    _tk = key;
+    bar.innerHTML = `<div class="row"><span class="lbl">Timers · ${activeTimers().length}</span><span class="lbl">all ›</span></div>` + list.map(t => `<div class="tmr"><div class="row"><span>${esc(t.label)}</span><span class="cd" style="color:${KCOL[t.kind] || "var(--cyan)"}" ${cdAttrs(t.endT)}>${cdText(t.endT)}</span></div><div class="bar"><i ${cdAttrs(t.endT, t.startT)} style="width:0;background:${KCOL[t.kind] || "var(--cyan)"};box-shadow:0 0 6px ${KCOL[t.kind] || "var(--cyan)"}"></i></div></div>`).join("");
+  }
 }
 function gaugeSvg(res, have, need) {
   const C = 2 * Math.PI * 21, p = need ? Math.min(1, have / need) : 0, ok = have >= need;
@@ -718,13 +816,14 @@ function renderDeck() {
   const deck = $("#deck"), b = bp(S.forgeTarget) || bp("mining_drone"), inv = hereInv();
   const here = S.devices.filter(d => d.location === S.rep?.location && !d.stowed_in_device_code && d.device_code !== S.rep?.hosted_device_code);
   const v = vessel();
-  const printing = /print/.test(S.rep?.status || "") || (v?.print_queue || []).length;
+  const printing = /print/.test(S.rep?.status || "") || (v?.print_queue || []).length || (v && S.timers["print:" + v.device_code] && +ts(S.timers["print:" + v.device_code].end) > Date.now());
   let html = `<div class="hd"><button class="lbl" id="deckToggle" style="background:none;border:0;padding:6px 0;color:var(--mute)">${S.deckOpen ? "▾" : "▸"} Forge · ${esc(titleCase(b?.device_type || "—"))}</button><span class="lbl">${b ? fmtDur(b.print_time) + " print" : ""}</span></div>`;
   if (S.deckOpen) {
     if (b) {
       html += `<div class="gauges">` + Object.entries(b.resources).map(([r, n]) => `<div class="gauge">${gaugeSvg(r, inv[r] || 0, n)}<span class="k">${(RES.find(x => x[0] === r) || [r, r.slice(0, 3).toUpperCase()])[1]} /${n}</span></div>`).join("") + `</div>`;
       const can = affordable(b, inv);
-      html += `<div class="btns"><button class="btn ${can ? "hot" : ""}" id="deckPrint" ${can && !printing ? "" : "disabled"}>${printing ? '<span class="spin"></span> PRINTING' : "PRINT " + esc(titleCase(b.device_type).toUpperCase())}</button><button class="btn sm" id="deckTarget">CHANGE</button><button class="btn sm" id="deckScan">SCAN SYSTEM</button></div>`;
+      html += `<div class="eta">${etaLine(b, S.rep?.location)}</div>`;
+      html += `<div class="btns"><button class="btn ${can ? "hot" : ""}" id="deckPrint" ${can ? "" : "disabled"}>${printing && can ? "QUEUE " : printing ? "" : "PRINT "}${printing && !can ? (() => { const pt = v && S.timers["print:" + v.device_code]; return pt ? `PRINTING · <span ${cdAttrs(+ts(pt.end))}>${cdText(+ts(pt.end))}</span>` : "PRINTING"; })() : esc(titleCase(b.device_type).toUpperCase())}</button><button class="btn sm" id="deckTarget">CHANGE</button><button class="btn sm" id="deckScan">SCAN SYSTEM</button></div>`;
     }
     html += `<div class="fleet">` + (here.length ? here.map(d => { const pr = devProgress(d); const sc = statusColor(d.status); return `<button class="dchip cut" data-dev="${esc(d.device_code)}"><b>${esc(d.device_code)}</b><span class="s" style="color:${sc}">${esc(d.status || "")}</span><div class="bar"><i class="${pr != null && !RM ? "flow" : ""}" style="width:${pr != null ? (pr * 100).toFixed(0) : (d.operational_capacity ?? 100)}%;background:${pr != null ? `linear-gradient(90deg,${sc},#fff,${sc})` : "rgba(120,200,255,.35)"}"></i></div></button>`; }).join("") : `<div class="sub" style="padding:6px 0">No deployed devices here. Open Fleet to deploy.</div>`) + `</div>`;
   }
@@ -998,6 +1097,7 @@ function setTab(t) {
 $$("#dock button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $("#btnInbox").onclick = () => { S.sub.comms = "inbox"; setTab("comms"); };
 $("#objCard").onclick = () => { S.sub.more = "missions"; setTab("more"); };
+$("#travelBar").onclick = () => { S.sub.forge = "queue"; setTab("forge"); };
 function scrHead(title, right = "") { return `<header><h2 class="glow-c">${esc(title)}</h2><div class="btns">${right}</div></header>`; }
 function tabsHtml(key, items) { const cur = S.sub[key] || items[0][0]; return `<div class="tabs">` + items.map(([k, l]) => `<button class="chip" data-sub="${key}:${k}" aria-pressed="${k === cur}">${esc(l)}</button>`).join("") + `</div>`; }
 function wireTabs(root) { $$("[data-sub]", root).forEach(b => b.onclick = () => { const [k, v] = b.dataset.sub.split(":"); S.sub[k] = v; renderTab(); }); }
@@ -1022,19 +1122,36 @@ function renderFleet() {
 /* ---- forge ---- */
 function renderForge() {
   const root = $("#scr-forge"), sub = S.sub.forge || "build", inv = hereInv(), v = vessel();
-  let h = scrHead("FORGE") + tabsHtml("forge", [["build", "Blueprints"], ["stock", "Stockpiles"], ["queue", "Print queue"]]) + `<div class="body">`;
+  let h = scrHead("FORGE") + tabsHtml("forge", [["build", "Blueprints"], ["stock", "Stockpiles"], ["queue", "Queue & timers"]]) + `<div class="body">`;
   if (sub === "build") {
     h += `<div class="sub">Costs are checked against your stockpile at ${esc(S.rep?.location || "your location")}. Your vessel prints one item at a time.</div>`;
-    h += S.blueprints.map(b => { const ok = affordable(b, inv); return `<div class="card ${ok ? "cy" : ""}"><div class="row"><span style="display:flex;gap:10px;align-items:center">${devIcon(b.device_type)}<span class="ttl">${esc(titleCase(b.device_type))}</span></span><span class="pill">${fmtDur(b.print_time)}</span></div><div class="sub" style="font-family:var(--display)">${esc(b.short_description || "")}</div>${costChips(b.resources, inv)}<div class="btns"><button class="btn ${ok ? "hot" : ""}" data-print="${esc(b.device_type)}" ${ok ? "" : "disabled"}>PRINT</button><button class="btn sm" data-track="${esc(b.device_type)}">TRACK ON MAP</button><button class="btn sm" data-info="${esc(b.device_type)}">INFO</button></div></div>`; }).join("") || `<div class="empty">No blueprints loaded.</div>`;
+    h += S.blueprints.map(b => { const ok = affordable(b, inv); return `<div class="card ${ok ? "cy" : ""}"><div class="row"><span style="display:flex;gap:10px;align-items:center">${devIcon(b.device_type)}<span class="ttl">${esc(titleCase(b.device_type))}</span></span><span class="pill">${fmtDur(b.print_time)}</span></div><div class="sub" style="font-family:var(--display)">${esc(b.short_description || "")}</div>${costChips(b.resources, inv)}<div class="eta">${etaLine(b, S.rep?.location)}</div><div class="btns"><button class="btn ${ok ? "hot" : ""}" data-print="${esc(b.device_type)}" ${ok ? "" : "disabled"}>PRINT</button><button class="btn sm" data-track="${esc(b.device_type)}">TRACK ON MAP</button><button class="btn sm" data-info="${esc(b.device_type)}">INFO</button></div></div>`; }).join("") || `<div class="empty">No blueprints loaded.</div>`;
   } else if (sub === "stock") {
     const locs = Object.keys(S.inv);
     const total = {}; for (const l of locs) for (const [r, n] of Object.entries(S.inv[l])) total[r] = (total[r] || 0) + n;
+    const rates = miningRates(S.rep?.location);
+    h += `<div class="card"><div class="lbl">Mining speed at ${esc(S.rep?.location || "")} · per hour</div>${Object.keys(rates).length ? `<div class="resbars">${RES.filter(([r]) => rates[r]).map(([r]) => `<div class="resbar"><span style="color:${RCOL(r)}">${titleCase(r)}</span><div class="bar"><i style="width:${Math.min(100, rates[r] * 3600 / 4)}%;background:${RCOL(r)}"></i></div><span class="v">+${Math.round(rates[r] * 3600)}/h</span></div>`).join("")}</div>` : `<div class="sub">No drones are mining here right now.</div>`}</div>`;
     h += `<div class="card cy"><div class="lbl">All locations</div>${resBars(total)}</div>` + locs.map(l => `<div class="card"><div class="row"><span class="ttl">${esc(l)}</span>${l === S.rep?.location ? '<span class="pill a">here</span>' : ""}</div>${resBars(S.inv[l])}</div>`).join("") || `<div class="empty">Nothing mined yet.</div>`;
   } else {
-    const q = v?.print_queue || [];
-    h += `<div class="card"><div class="row"><span class="ttl">Vessel printer</span><span class="pill a">${esc(S.rep?.status || "")}</span></div>${q.length ? q.map((x, n) => `<div class="row sub"><span>${n + 1}. ${esc(titleCase(x.device_type || x.type))}</span><span>${x.completes_at ? esc(hhmm(x.completes_at)) : ""}</span></div>`).join("") : `<div class="sub">Queue empty.</div>`}<div class="btns"><button class="btn danger sm" id="pqCancel">CANCEL CURRENT</button><button class="btn sm" id="pqClear">CLEAR QUEUE</button></div></div>`;
-    const afs = S.devices.filter(d => (d.features || []).includes("print") && d.device_code !== v?.device_code);
-    h += afs.map(a => `<div class="card"><div class="row"><span class="ttl">${esc(titleCase(a.device_type))} ${esc(a.device_code)}</span><span class="pill">${esc(a.status)}</span></div>${(a.print_queue || []).map((x, n) => `<div class="sub">${n + 1}. ${esc(titleCase(x.device_type || ""))}</div>`).join("")}<button class="btn sm" data-dev="${esc(a.device_code)}">OPEN</button></div>`).join("");
+    const printers = [v, ...S.devices.filter(d => (d.features || []).includes("print") && d.device_code !== v?.device_code)].filter(Boolean);
+    for (const pd of printers) {
+      const tl = queueTimeline(pd), isV = pd === v;
+      h += `<div class="card ${tl.length ? "cy" : ""}"><div class="row"><span class="ttl">${isV ? "Vessel printer" : esc(titleCase(pd.device_type) + " " + pd.device_code)}</span><span class="pill ${tl.length ? "o" : ""}">${tl.length ? tl.length + " in queue" : "idle"}</span></div>`;
+      if (tl.length) {
+        h += `<div class="tl">` + tl.map(it => `<div class="${it.now ? "now" : ""}"><div class="row"><span class="ttl" style="font-size:.88rem">${esc(it.label)}</span><span class="mono" style="font-size:.74rem">${it.now ? `<span class="glow-o" ${cdAttrs(it.end)}>${cdText(it.end)}</span>` : "ready " + clock(it.end)}</span></div>${it.now ? `<div class="bar" style="margin-top:4px"><i ${cdAttrs(it.end, it.start)} style="width:0;background:var(--ok)"></i></div><div class="sub">ready ${clock(it.end)}</div>` : `<div class="sub">starts ${clock(it.start)}</div>`}</div>`).join("") + `</div>`;
+        h += `<div class="row"><span class="lbl">Queue clears</span><span class="mono glow-c">${clock(tl[tl.length - 1].end)} · <span ${cdAttrs(tl[tl.length - 1].end)}>${cdText(tl[tl.length - 1].end)}</span></span></div>`;
+      } else h += `<div class="sub">Nothing printing. Pick a blueprint to start.</div>`;
+      h += isV ? `<div class="btns"><button class="btn danger sm" id="pqCancel">CANCEL CURRENT</button><button class="btn sm" id="pqClear">CLEAR QUEUE</button></div>` : `<button class="btn sm" data-dev="${esc(pd.device_code)}">OPEN</button>`;
+      h += `</div>`;
+    }
+    const tms = activeTimers().filter(t => !t.key.startsWith("print:"));
+    h += `<div class="sec">Countdowns</div>` + (tms.length ? `<div class="list">` + tms.map(t => `<div class="card"><div class="tmr"><div class="row"><span>${esc(t.label)}</span><span class="cd" style="color:${KCOL[t.kind]}" ${cdAttrs(t.endT)}>${cdText(t.endT)}</span></div><div class="bar"><i ${cdAttrs(t.endT, t.startT)} style="width:0;background:${KCOL[t.kind]}"></i></div><div class="sub">done ${clock(t.endT)}</div></div></div>`).join("") + `</div>` : `<div class="empty">No travel, scans or searches running.</div>`);
+    const miners = S.devices.filter(d => S.mining[d.device_code]);
+    h += `<div class="sec">Mining cycles</div>` + (miners.length ? `<div class="list">` + miners.map(d => { const m = S.mining[d.device_code], cyc = (m.cycle_time_seconds || 60) * 1000, st = +ts(m.started_at), n = Math.floor((Date.now() - st) / cyc), next = st + (n + 1) * cyc, el = (Date.now() - st) / 1000; return `<div class="card"><div class="row"><span class="ttl" style="font-size:.88rem">${esc(d.device_code)} · <span style="color:${RCOL(m.resource_type)}">${esc(m.resource_type)}</span></span><span class="mono" style="font-size:.74rem">next <span ${cdAttrs(next)}>${cdText(next)}</span></span></div><div class="bar"><i ${cdAttrs(next, next - cyc)} style="width:0;background:${RCOL(m.resource_type)}"></i></div><div class="sub">${m.cycle_time_seconds}s cycles · ${m.quantity_mined} mined${el > 60 ? ` · ~${Math.round(m.quantity_mined / el * 3600)}/h` : ""}</div></div>`; }).join("") + `</div>` : `<div class="empty">No drones mining.</div>`);
+    h += `<div class="sec">Cooldowns</div><div class="card" id="cdJobs"><div class="sub"><span class="spin"></span> Checking station jobs…</div></div>`;
+    const worn = S.devices.filter(d => d.operational_capacity != null && (d.operational_capacity <= 1 ? d.operational_capacity * 100 : d.operational_capacity) < 100);
+    if (worn.length) h += `<div class="card"><div class="lbl">Device wear</div>${worn.map(d => { const c = d.operational_capacity <= 1 ? d.operational_capacity * 100 : d.operational_capacity; return `<div class="row sub"><span>${esc(titleCase(d.device_type))} ${esc(d.device_code)}</span><span style="color:${c < 80 ? "var(--bad)" : "var(--mute)"}">${Math.round(c)}%${/slingshot/.test(d.device_type) && c < 80 ? " · needs 80% to fire" : ""}</span></div>`; }).join("")}<div class="sub">Devices wear with use. Maintenance drones repair them.</div></div>`;
+    setTimeout(async () => { const box = $("#cdJobs"); if (!box) return; try { const j = await api("/jobs", { quiet: true }); const st = j.stats || {}; const na = st.next_available_at && ts(st.next_available_at); box.innerHTML = `<div class="row"><span class="ttl" style="font-size:.88rem">Station jobs</span>${na && na > Date.now() ? `<span class="mono glow-m" ${cdAttrs(+na)}>${cdText(+na)}</span>` : '<span class="pill o">available</span>'}</div><div class="sub">${st.jobs_in_window ?? 0} jobs in the last ${st.window_days ?? 5} days · next cooldown after a job: ${st.next_cooldown_hours ?? 0}h${na ? " · free at " + clock(+na) : ""}</div>`; } catch (e) { box.innerHTML = `<div class="sub">Station jobs: ${esc(e.message)}</div>`; } }, 0);
   }
   root.innerHTML = h + `</div>`; wireTabs(root);
   $$("[data-print]", root).forEach(b => b.onclick = () => doPrint(b.dataset.print, b));
@@ -1254,6 +1371,7 @@ async function boot() {
   try { await loadMe(); }
   catch (e) { if (e.status === 401 || e.status === 403) { store.del("key"); S.key = ""; return showSetup("That key was rejected. Paste it again."); } toast("Couldn't load your account. Retrying…", "", "var(--bad)"); setTimeout(boot, 5000); return; }
   await Promise.allSettled([loadRep(), loadDevices(), loadInv(), loadBlueprints(), loadTutorials()]);
+  await loadMining();
   await loadSystem(true);
   renderHud(); renderDeck(); renderBadges(); setTab(S.tab);
   loadRecentEvents().then(() => { startStream(); });
