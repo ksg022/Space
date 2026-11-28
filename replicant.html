@@ -277,6 +277,7 @@ pre.json { margin: 0; padding: 10px; background: rgba(4,6,13,.8); border: 1px so
 "use strict";
 /* ================= utilities ================= */
 const API = "https://api.replicant.space/v1";
+const EMBEDDED_KEY = ""; // personal copies can put an API key here; never commit one
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -304,7 +305,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ================= state ================= */
 const S = {
-  key: store.get("key", ""), code: store.get("code", ""),
+  key: store.get("key", "") || EMBEDDED_KEY, code: store.get("code", ""),
   me: null, rep: null, devices: [], inv: {}, sys: null, star: null,
   tutorials: [], tutDetail: null, blueprints: [], events: [], unread: 0,
   travel: store.get("travel", null), friends: store.get("friends", []),
@@ -1225,7 +1226,7 @@ async function renderMore() {
       $("#setRep").onchange = e => { S.code = e.target.value; store.set("code", S.code); S.sys = null; S.travel = null; store.set("travel", null); boot(); };
       $("#setSave").onclick = async e => { const muted = $("#setMute").value.split(",").map(s => s.trim()).filter(Boolean); try { await busy(e.currentTarget, api("/accounts/me", { method: "PATCH", body: { events: { muted, ami_digest_interval: +$("#setDig").value || 1 }, timezone: $("#setTz").value.trim() } })); S.me = await api("/accounts/me", { quiet: true }); toast("Settings saved", "", "var(--ok)"); startStream(); } catch {} };
       $("#fbGo").onclick = async e => { try { await busy(e.currentTarget, api("/feedback", { method: "POST", body: { type: $("#fbT").value, body: $("#fbB").value } })); toast("Feedback sent", "", "var(--ok)"); $("#fbB").value = ""; } catch {} };
-      $("#setOut").onclick = () => { store.del("key"); location.reload(); };
+      $("#setOut").onclick = () => { if (EMBEDDED_KEY) return toast("This copy has the key built in. Delete the file to remove it.", "Key", "var(--amber)"); store.del("key"); location.reload(); };
     } else if (sub === "console") {
       const EP = ["/accounts/me", "/replicants/{code}", `/replicants/{code}/inventory`, "/devices", "/inventory", "/blueprints", "/tutorials", "/messages", "/events?limit=20", "/overview", "/stations", "/jobs", "/replicants?latest=true", "/replicants/{code}/stars", "/replicants/{code}/traders", "/replicants/{code}/scan/devices", "/accounts/achievements", "/accounts/reputation", "/accounts/events", "/species", "/locations", "/blog", "/leaderboards/simulations", "/stars"];
       B.innerHTML = `<div class="sub">Send any request to the game API. <b>{code}</b> becomes your replicant code. Follow the docs at replicant.space/docs.</div>
